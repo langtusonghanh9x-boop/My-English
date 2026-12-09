@@ -3,6 +3,9 @@
 Ứng dụng web học từ vựng tiếng Anh, chạy trên máy tính và điện thoại, cài được như app, dùng được khi không có mạng.
 
 ## Tính năng
+- **Tra từ điển** (cần mạng): tra mọi từ Anh → Việt và Việt → Anh — phiên âm, audio giọng Anh/Mỹ,
+  nghĩa tiếng Việt theo từ loại, định nghĩa + ví dụ (bấm “Dịch”), từ đồng nghĩa/trái nghĩa,
+  thêm từ vào bộ học chỉ với 1 chạm
 - **Thẻ nhớ**: lật thẻ, ôn tập ngắt quãng (Leitner: 1 → 3 → 7 → 14 → 30 → 60 ngày)
 - **Trắc nghiệm**: 10 câu, Anh → Việt và Việt → Anh
 - **Nghe viết**: nghe máy đọc rồi gõ lại

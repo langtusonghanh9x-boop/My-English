@@ -1,8 +1,8 @@
 // Service worker: cho phép app chạy offline sau lần mở đầu tiên.
 // Khi sửa file, tăng số phiên bản để điện thoại tải bản mới.
-const CACHE = "hoc-tieng-anh-v1";
+const CACHE = "hoc-tieng-anh-v2";
 const FILES = [
-  "./", "./index.html", "./style.css", "./app.js", "./data.js",
+  "./", "./index.html", "./style.css", "./app.js", "./data.js", "./dict.js",
   "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png", "./icon-maskable.png"
 ];
 
@@ -20,7 +20,8 @@ self.addEventListener("activate", e => {
 
 // Ưu tiên mạng (để luôn có bản mới), mất mạng thì dùng bản đã lưu
 self.addEventListener("fetch", e => {
-  if (e.request.method !== "GET") return;
+  // Chỉ lưu file của app; tra từ điển (API bên ngoài) luôn đi thẳng ra mạng
+  if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
     fetch(e.request)
       .then(res => {

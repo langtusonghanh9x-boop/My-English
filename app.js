@@ -18,7 +18,7 @@ function loadState() {
   return defaultState();
 }
 function defaultState() {
-  return { progress: {}, custom: [], streak: { count: 0, last: null }, stats: { reviewed: 0, correct: 0, answered: 0 }, topic: "all" };
+  return { progress: {}, custom: [], streak: { count: 0, last: null }, stats: { reviewed: 0, correct: 0, answered: 0 }, topic: "all", history: [] };
 }
 function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* bỏ qua */ }
@@ -139,7 +139,7 @@ function topicSelect(onChange) {
 if (state.topic !== "all" && !topicNames().includes(state.topic)) state.topic = "all";
 
 /* ---------- Điều hướng ---------- */
-const views = { home, cards, quiz, listen, speakView, words };
+const views = { home, dict: dictView, cards, quiz, listen, speakView, words };
 const viewAlias = { speak: "speakView" };
 function go(name) {
   if (window.speechSynthesis) speechSynthesis.cancel();
@@ -185,6 +185,7 @@ function home() {
 
     <h2>Chế độ luyện tập</h2>
     <div class="modes">
+      <button class="card mode" data-go="dict"><span class="ic">📖</span><b>Tra từ điển</b><span>Tra mọi từ Anh ↔ Việt</span></button>
       <button class="card mode" data-go="cards"><span class="ic">🃏</span><b>Thẻ nhớ</b><span>Lật thẻ, ôn tập ngắt quãng</span></button>
       <button class="card mode" data-go="quiz"><span class="ic">✅</span><b>Trắc nghiệm</b><span>10 câu chọn nghĩa đúng</span></button>
       <button class="card mode" data-go="listen"><span class="ic">🎧</span><b>Nghe viết</b><span>Nghe và gõ lại từ</span></button>
@@ -562,7 +563,7 @@ function words() {
 
 /* ---------- Khởi động ---------- */
 const start = location.hash.slice(1);
-go(["home", "cards", "quiz", "listen", "speak", "words"].includes(start) ? start : "home");
+go(["home", "dict", "cards", "quiz", "listen", "speak", "words"].includes(start) ? start : "home");
 
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   navigator.serviceWorker.register("sw.js").catch(() => {});
