@@ -139,13 +139,14 @@ function topicSelect(onChange) {
 if (state.topic !== "all" && !topicNames().includes(state.topic)) state.topic = "all";
 
 /* ---------- Điều hướng ---------- */
-const views = { home, dict: dictView, pics: picView, cards, quiz, listen, speakView, words };
+const views = { home, dict: dictView, pics: picView, convo: convoView, cards, quiz, listen, speakView, words };
 const viewAlias = { speak: "speakView" };
 function go(name) {
   if (window.speechSynthesis) speechSynthesis.cancel();
   stopRecognition();
   $("#view").className = "";
   pg = {}; // huỷ ván chơi hình ảnh đang dở
+  cv = null; // huỷ hội thoại đang dở
   document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("active", b.dataset.view === name));
   location.hash = name;
   views[viewAlias[name] || name]();
@@ -188,6 +189,7 @@ function home() {
     <h2>Chế độ luyện tập</h2>
     <div class="modes">
       <button class="card mode" data-go="pics"><span class="ic">🖼️</span><b>Học qua hình</b><span>Trò chơi cho bé đến người lớn</span></button>
+      <button class="card mode" data-go="convo"><span class="ic">💬</span><b>Giao tiếp</b><span>Nói chuyện qua lại theo tình huống</span></button>
       <button class="card mode" data-go="dict"><span class="ic">📖</span><b>Tra từ điển</b><span>Tra mọi từ Anh ↔ Việt</span></button>
       <button class="card mode" data-go="cards"><span class="ic">🃏</span><b>Thẻ nhớ</b><span>Lật thẻ, ôn tập ngắt quãng</span></button>
       <button class="card mode" data-go="quiz"><span class="ic">✅</span><b>Trắc nghiệm</b><span>10 câu chọn nghĩa đúng</span></button>
@@ -566,7 +568,7 @@ function words() {
 
 /* ---------- Khởi động ---------- */
 const start = location.hash.slice(1);
-go(["home", "dict", "pics", "cards", "quiz", "listen", "speak", "words"].includes(start) ? start : "home");
+go(["home", "dict", "pics", "convo", "cards", "quiz", "listen", "speak", "words"].includes(start) ? start : "home");
 
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   navigator.serviceWorker.register("sw.js").catch(() => {});

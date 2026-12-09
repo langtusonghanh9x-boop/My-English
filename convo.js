@@ -1,0 +1,209 @@
+/* =========================================================
+   GIAO TIẾP — hội thoại qua lại theo tình huống
+   App nói → bạn trả lời bằng giọng nói / gõ / chọn gợi ý → app hiểu và đáp lại
+   ========================================================= */
+
+const CV_LEVEL = { 1: "🧒 Dễ", 2: "👦 Vừa", 3: "🧑 Khó" };
+let cv = null; // cuộc hội thoại đang diễn ra
+
+function convoView() {
+  cv = null;
+  const groups = [1, 2, 3].map(l => ({ l, list: CONVOS.filter(c => c.level === l) }));
+  const done = state.convosDone || {};
+  render(`
+    <h1>Giao tiếp</h1>
+    <p class="sub">Trò chuyện qua lại với nhân vật trong các tình huống thật. Bạn trả lời bằng <b>giọng nói</b>, <b>gõ phím</b> hoặc <b>chọn gợi ý</b>.</p>
+    ${Recognition ? "" : `<div class="feedback no" style="margin-bottom:12px">Trình duyệt này chưa nghe được giọng nói — bạn vẫn có thể gõ hoặc chọn gợi ý. Dùng Chrome/Edge hoặc Safari mới để nói.</div>`}
+    ${groups.map(g => `
+      <h2>${CV_LEVEL[g.l]}</h2>
+      <div class="word-list">
+        ${g.list.map(c => `
+          <button class="card word-item cv-item" data-cv="${c.id}">
+            <span class="cv-icon">${c.icon}</span>
+            <div class="grow" style="text-align:left"><div class="en">${esc(c.title)}</div><div class="vi">${esc(c.desc)}</div></div>
+            ${done[c.id] ? `<span class="cv-done">✔ ${done[c.id]}</span>` : `<span class="muted">›</span>`}
+          </button>`).join("")}
+      </div>`).join("")}
+  `);
+  document.querySelectorAll("[data-cv]").forEach(b => b.onclick = () => startConvo(b.dataset.cv));
+}
+
+function startConvo(id) {
+  const c = CONVOS.find(x => x.id === id);
+  cv = { c, node: "start", vars: { ...(c.vars || {}) }, turns: 0, scores: [], showSug: c.level < 3 };
+  render(`
+    <div class="row" style="justify-content:space-between;margin-bottom:8px">
+      <button class="btn icon" id="cvBack">← Tình huống</button>
+      <span class="muted">${CV_LEVEL[c.level]}</span>
+    </div>
+    <h1 style="font-size:20px">${c.icon} ${esc(c.title)}</h1>
+    <div class="chat" id="chat"></div>
+    <div id="reply"></div>
+  `);
+  $("#cvBack").onclick = () => { stopRecognition(); if (window.speechSynthesis) speechSynthesis.cancel(); convoView(); };
+  botSay("start");
+}
+
+const fillVars = s => s.replace(/\{(\w+)\}/g, (_, k) => cv.vars[k] ?? k);
+
+function botSay(nodeId) {
+  const me = cv;
+  cv.node = nodeId;
+  const n = cv.c.nodes[nodeId];
+  const text = fillVars(n.bot), vi = fillVars(n.vi || "");
+  const el = document.createElement("div");
+  el.className = "msg bot";
+  el.innerHTML = `
+    <span class="avatar">${cv.c.bot}</span>
+    <div class="bubble">
+      <div class="typing"><i></i><i></i><i></i></div>
+    </div>`;
+  $("#chat").appendChild(el);
+  $("#reply").innerHTML = "";
+  scrollChat();
+  setTimeout(() => {
+    if (cv !== me) return;
+    el.querySelector(".bubble").innerHTML = `
+      <div>${esc(text)}</div>
+      <div class="tr" hidden>${esc(vi)}</div>
+      <div class="msg-tools">
+        <button data-act="say">🔊</button><button data-act="slow">🐢</button><button data-act="tr">Dịch</button>
+      </div>`;
+    el.querySelector('[data-act="say"]').onclick = () => speak(text, 0.9);
+    el.querySelector('[data-act="slow"]').onclick = () => speak(text, 0.6);
+    el.querySelector('[data-act="tr"]').onclick = () => { const t = el.querySelector(".tr"); t.hidden = !t.hidden; };
+    speak(text, 0.9);
+    if (n.end) showSummary(); else showReply();
+    scrollChat();
+  }, 650);
+}
+
+function userSay(text, score) {
+  const el = document.createElement("div");
+  el.className = "msg me";
+  const badge = score == null ? "" : `<span class="score ${score >= 70 ? "good" : "meh"}">🎯 ${score}</span>`;
+  el.innerHTML = `<div class="bubble">${esc(text)}${badge}</div>`;
+  $("#chat").appendChild(el);
+  scrollChat();
+}
+
+function scrollChat() {
+  const last = $("#chat").lastElementChild;
+  if (last) last.scrollIntoView({ behavior: "smooth", block: "end" });
+}
+
+function showReply() {
+  const n = cv.c.nodes[cv.node];
+  $("#reply").innerHTML = `
+    <div class="card reply-box">
+      <div class="sugs" ${cv.showSug ? "" : "hidden"}>
+        <div class="muted" style="font-size:13px;margin-bottom:6px">Gợi ý — chạm 🔊 để nghe mẫu, chạm câu để chọn:</div>
+        ${n.opts.map((o, i) => `
+          <div class="sug">
+            <button class="btn icon" data-sugsay="${i}" aria-label="Nghe mẫu">🔊</button>
+            <button class="sug-text" data-sug="${i}">${esc(fillVars(o.say))}<small>${esc(fillVars(o.vi || ""))}</small></button>
+          </div>`).join("")}
+      </div>
+      ${cv.showSug ? "" : `<button class="btn icon" id="showSug" style="margin-bottom:10px">💡 Xem gợi ý</button>`}
+      <div class="row" style="flex-wrap:nowrap">
+        ${Recognition ? `<button class="btn primary mic" id="cvMic">🎤 Nói</button>` : ""}
+        <input type="text" id="cvText" placeholder="Hoặc gõ câu trả lời…" autocomplete="off" autocapitalize="sentences" style="flex:1;width:auto;min-width:0" enterkeyhint="send">
+        <button class="btn" id="cvSend" aria-label="Gửi">➤</button>
+      </div>
+      <div id="cvFb"></div>
+    </div>`;
+  document.querySelectorAll("[data-sugsay]").forEach(b => b.onclick = () => speak(fillVars(n.opts[+b.dataset.sugsay].say), 0.85));
+  document.querySelectorAll("[data-sug]").forEach(b => b.onclick = () => answer(fillVars(n.opts[+b.dataset.sug].say), { pick: +b.dataset.sug }));
+  if ($("#showSug")) $("#showSug").onclick = () => { cv.showSug = true; showReply(); };
+  const send = () => { const v = $("#cvText").value.trim(); if (v) answer(v, {}); };
+  $("#cvSend").onclick = send;
+  $("#cvText").onkeydown = e => { if (e.key === "Enter") send(); };
+  if ($("#cvMic")) $("#cvMic").onclick = listenAnswer;
+}
+
+/* ---------- Hiểu câu trả lời ---------- */
+function kwMatch(text, o) {
+  if (o.any) return true;
+  if (!o.kw) return false;
+  const s = ` ${norm(text)} `;
+  return o.kw.every(group => group.some(a => s.includes(` ${norm(a)} `)));
+}
+function matchAnswer(text) {
+  const n = cv.c.nodes[cv.node];
+  let best = null;
+  n.opts.forEach((o, i) => {
+    const sim = similarity(text, fillVars(o.say));
+    const kw = kwMatch(text, o);
+    if (!kw && sim < 0.6) return;
+    const rank = (kw ? 1 : 0) + sim;
+    if (!best || rank > best.rank) best = { o, i, sim, rank };
+  });
+  return best;
+}
+
+function answer(text, { spoken, pick }) {
+  const n = cv.c.nodes[cv.node];
+  const m = pick != null ? { o: n.opts[pick], i: pick, sim: 1 } : matchAnswer(text);
+  if (!m) {
+    buzz();
+    $("#cvFb").innerHTML = `<div class="feedback no">🤔 Mình chưa hiểu “${esc(text)}”. Thử nói lại theo gợi ý nhé!</div>`;
+    if (!cv.showSug) { cv.showSug = true; const fb = $("#cvFb").innerHTML; showReply(); $("#cvFb").innerHTML = fb; }
+    return;
+  }
+  const o = m.o;
+  const score = spoken ? Math.round(similarity(text, fillVars(o.say)) * 100) : null;
+  // Câu tự do khác câu mẫu nhưng đúng ý → không chấm phát âm theo câu mẫu
+  userSay(text, score != null && score >= 50 ? score : null);
+  if (spoken && score >= 50) cv.scores.push(score);
+  cv.turns++;
+  if (o.set) Object.assign(cv.vars, o.set);
+  if (o.capture === "name") {
+    const mm = text.match(/(?:my name is|name's|i'm|i am|call me|it's)\s+([a-zà-ỹ]+)/i);
+    if (mm) cv.vars.name = mm[1][0].toUpperCase() + mm[1].slice(1);
+  }
+  ding();
+  botSay(o.next);
+}
+
+function listenAnswer() {
+  const mic = $("#cvMic");
+  if (rec) { stopRecognition(); mic.classList.remove("listening"); mic.textContent = "🎤 Nói"; return; }
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  rec = new Recognition();
+  rec.lang = "en-US";
+  rec.interimResults = false;
+  rec.maxAlternatives = 5;
+  mic.classList.add("listening"); mic.textContent = "⏺ Đang nghe…";
+  rec.onresult = e => {
+    const alts = Array.from(e.results[0]).map(a => a.transcript);
+    // Chọn cách nghe nào khớp với một câu trả lời hợp lệ
+    const ok = alts.find(a => matchAnswer(a)) || alts[0];
+    answer(ok, { spoken: true });
+  };
+  rec.onerror = e => {
+    const msg = { "not-allowed": "Bạn cần cho phép dùng micro", "no-speech": "Không nghe thấy gì, thử lại nhé", "network": "Cần kết nối mạng để nhận diện giọng nói" }[e.error];
+    if (e.error !== "aborted") toast(msg || "Lỗi micro: " + e.error);
+  };
+  rec.onend = () => { rec = null; const b = $("#cvMic"); if (b) { b.classList.remove("listening"); b.textContent = "🎤 Nói"; } };
+  rec.start();
+}
+
+function showSummary() {
+  const avg = cv.scores.length ? Math.round(cv.scores.reduce((a, b) => a + b, 0) / cv.scores.length) : null;
+  state.convosDone = state.convosDone || {};
+  state.convosDone[cv.c.id] = (state.convosDone[cv.c.id] || 0) + 1;
+  addStar(cv.turns);
+  const id = cv.c.id;
+  $("#reply").innerHTML = `
+    <div class="card" style="text-align:center;margin-top:12px">
+      <div style="font-size:56px">🎉</div>
+      <h2 style="margin-top:0">Hoàn thành hội thoại!</h2>
+      <p>${cv.turns} lượt trả lời · +${cv.turns} ⭐${avg != null ? ` · Phát âm trung bình: <b>${avg}</b>/100` : ""}</p>
+      <div class="row" style="justify-content:center">
+        <button class="btn" id="cvOther">Tình huống khác</button>
+        <button class="btn primary" id="cvAgain">Luyện lại</button>
+      </div>
+    </div>`;
+  $("#cvAgain").onclick = () => startConvo(id);
+  $("#cvOther").onclick = convoView;
+}

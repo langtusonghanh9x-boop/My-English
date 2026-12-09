@@ -3,6 +3,10 @@
 Ứng dụng web học từ vựng tiếng Anh, chạy trên máy tính và điện thoại, cài được như app, dùng được khi không có mạng.
 
 ## Tính năng
+- **Giao tiếp**: hội thoại qua lại với nhân vật trong 9 tình huống (làm quen, mua kem, thú cưng, quán cà phê,
+  mua quần áo, hỏi đường, khách sạn, khám bệnh, phỏng vấn). Trả lời bằng giọng nói, gõ phím hoặc chọn gợi ý;
+  app hiểu câu trả lời tự do theo từ khoá, rẽ nhánh hội thoại, nhớ tên bạn và chấm điểm phát âm.
+  Thêm tình huống mới trong `convo-data.js`.
 - **Học qua hình ảnh** — 3 cấp độ: 🧒 Bé (3–7 tuổi), 👦 Thiếu nhi (8–12), 🧑 Người lớn.
   ~170 từ có hình trong 15 chủ đề (con vật, trái cây, màu sắc, số đếm, xe cộ, nghề nghiệp…), 5 trò chơi:
   Xem & học, Nghe & chọn hình, Lật hình ghép cặp, Hình này là gì?, Xếp chữ. Có sao thưởng, âm thanh,
