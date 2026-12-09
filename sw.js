@@ -1,8 +1,8 @@
 // Service worker: cho phép app chạy offline sau lần mở đầu tiên.
 // Khi sửa file, tăng số phiên bản để điện thoại tải bản mới.
-const CACHE = "hoc-tieng-anh-v2";
+const CACHE = "hoc-tieng-anh-v3";
 const FILES = [
-  "./", "./index.html", "./style.css", "./app.js", "./data.js", "./dict.js",
+  "./", "./index.html", "./style.css", "./app.js", "./data.js", "./dict.js", "./pics.js", "./picture.js",
   "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png", "./icon-maskable.png"
 ];
 

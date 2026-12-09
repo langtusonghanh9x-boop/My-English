@@ -186,6 +186,8 @@ function renderEnVi(res) {
         <button class="btn icon" data-sayslow="${esc(word)}">🐢 Chậm</button>
       </div>
       <div style="font-size:22px;font-weight:700;color:var(--primary)">${esc(res.text)}</div>
+      <button class="btn icon" id="dictPhotos" style="margin-top:12px">📷 Xem ảnh minh họa</button>
+      <div id="dictPhotoBox"></div>
     </div>
 
     ${res.groups.length ? `<h2>Nghĩa tiếng Việt</h2>
@@ -242,6 +244,13 @@ function bindResult(res) {
     } catch (e) { b.disabled = false; toast("Không dịch được"); }
   });
 
+  let photo = null;
+  if ($("#dictPhotos")) $("#dictPhotos").onclick = async () => {
+    $("#dictPhotos").remove();
+    const photos = await loadPhotos((res.entries && res.entries[0]?.word) || res.query, $("#dictPhotoBox"));
+    photo = photos[0] ? photos[0].src : null;
+  };
+
   const add = $("#addWord");
   if (add && !add.disabled) add.onclick = () => {
     const e = res.entries && res.entries[0];
@@ -250,7 +259,8 @@ function bindResult(res) {
     let ex = "";
     (res.entries || []).some(en => en.meanings.some(m => m.definitions.some(d => d.example && (ex = d.example))));
     const vi = [res.text, ...(res.groups[0]?.terms || []).filter(t => t.toLowerCase() !== res.text.toLowerCase()).slice(0, 2)].join(", ");
-    state.custom.push({ en: word, vi, ex, ipa });
+    // Nếu đã xem ảnh thì lưu kèm ảnh đầu tiên → từ xuất hiện trong "Học qua hình"
+    state.custom.push(photo ? { en: word, vi, ex, ipa, img: photo } : { en: word, vi, ex, ipa });
     save();
     add.disabled = true; add.classList.remove("good"); add.textContent = "✔ Đã thêm vào bộ học";
     toast(`Đã thêm “${word}” — học trong Thẻ nhớ › Của tôi`);

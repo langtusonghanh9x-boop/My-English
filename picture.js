@@ -1,0 +1,423 @@
+/* =========================================================
+   HỌC QUA HÌNH ẢNH — 3 cấp độ: Bé / Thiếu nhi / Người lớn
+   ========================================================= */
+
+const LV = {
+  1: { name: "Bé", age: "3–7 tuổi", icon: "🧒", opts: 3, pairs: 3, desc: "Hình to, chỉ cần nghe và chạm. Không cần biết đọc." },
+  2: { name: "Thiếu nhi", age: "8–12 tuổi", icon: "👦", opts: 4, pairs: 6, desc: "Thêm chữ, phiên âm, trò xếp chữ." },
+  3: { name: "Người lớn", age: "13 tuổi trở lên", icon: "🧑", opts: 4, pairs: 8, desc: "Đủ chủ đề, xem ảnh thật, thử thách khó hơn." }
+};
+const GAMES = [
+  { id: "learn", icon: "👀", name: "Xem & học", desc: "Xem hình, nghe đọc từ", min: 1 },
+  { id: "listen", icon: "👂", name: "Nghe & chọn hình", desc: "Nghe từ, chạm vào hình đúng", min: 1 },
+  { id: "memory", icon: "🧩", name: "Lật hình ghép cặp", desc: "Tìm các cặp giống nhau", min: 1 },
+  { id: "what", icon: "❓", name: "Hình này là gì?", desc: "Chọn từ đúng với hình", min: 2 },
+  { id: "spell", icon: "🔤", name: "Xếp chữ", desc: "Ghép chữ cái thành từ", min: 2 }
+];
+const PRAISE = ["Great job!", "Excellent!", "Well done!", "Awesome!", "Super!", "Perfect!"];
+let pg = {}; // trạng thái trò chơi hiện tại
+// Hẹn giờ chỉ chạy nếu người chơi vẫn đang ở đúng ván đó (không đổi trò / chuyển tab)
+function later(fn, ms) { const g = pg; setTimeout(() => { if (pg === g) fn(); }, ms); }
+
+const lvl = () => LV[state.level] || LV[1];
+
+function picTopicsForLevel() {
+  return PIC_TOPICS.filter(t => t.level <= state.level);
+}
+function picPool() {
+  const list = [];
+  for (const t of picTopicsForLevel()) {
+    if (state.picTopic !== "all" && state.picTopic !== t.name) continue;
+    for (const [pic, en, ipa, vi] of t.words) list.push({ pic, en, ipa, vi, topic: t.name });
+  }
+  // Từ bạn thêm từ Từ điển kèm ảnh (Thiếu nhi trở lên)
+  if (state.level >= 2 && (state.picTopic === "all" || state.picTopic === "Của tôi"))
+    for (const w of state.custom) if (w.img) list.push({ img: w.img, en: w.en, ipa: w.ipa, vi: w.vi, topic: "Của tôi" });
+  return list;
+}
+
+function picHTML(w, size) {
+  if (w.img) return `<img class="pic-img ${size}" src="${esc(w.img)}" alt="" loading="lazy">`;
+  if (w.pic[0] === "#") return `<span class="swatch ${size}" style="background:${w.pic}"></span>`;
+  const m = w.pic.match(/^(\d+)\*(.+)$/);
+  if (m) return `<span class="count ${size}">${Array(+m[1]).fill(`<i>${m[2]}</i>`).join("")}</span>`;
+  return `<span class="emoji ${size}">${w.pic}</span>`;
+}
+
+/* ---------- Âm thanh ---------- */
+let actx = null;
+function tone(freqs, dur = 0.12, type = "sine", vol = 0.18) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    freqs.forEach((f, i) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      const t = actx.currentTime + i * dur;
+      o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(actx.destination);
+      o.start(t); o.stop(t + dur + 0.02);
+    });
+  } catch (e) { /* không có âm thanh cũng không sao */ }
+}
+const ding = () => tone([660, 880, 1320], 0.1);
+const buzz = () => tone([220, 160], 0.14, "triangle", 0.25);
+
+function addStar(n = 1) {
+  state.stars = (state.stars || 0) + n;
+  markStudied(); save();
+  document.querySelectorAll(".star-count").forEach(el => { el.textContent = state.stars; el.parentElement.classList.remove("pop"); void el.offsetWidth; el.parentElement.classList.add("pop"); });
+}
+
+/* ---------- Màn hình chính ---------- */
+function picView() {
+  $("#view").classList.toggle("kid", state.level === 1);
+  if (!state.level) return pickLevel();
+  if (state.picTopic !== "all" && state.picTopic !== "Của tôi" && !picTopicsForLevel().some(t => t.name === state.picTopic)) state.picTopic = "all";
+  const lv = lvl();
+  const topics = picTopicsForLevel();
+  const myCount = state.level >= 2 ? state.custom.filter(w => w.img).length : 0;
+  render(`
+    <div class="row" style="justify-content:space-between">
+      <h1>Học qua hình ảnh</h1>
+      <span class="stars">⭐ <b class="star-count">${state.stars || 0}</b></span>
+    </div>
+    <p class="sub">Cấp độ: <b>${lv.icon} ${lv.name}</b> (${lv.age}) · <a href="#" id="chgLv">Đổi cấp độ</a></p>
+
+    <h2>Chọn chủ đề</h2>
+    <div class="topic-grid">
+      <button class="card topic ${state.picTopic === "all" ? "active" : ""}" data-topic="all"><span>🌟</span><b>Tất cả</b></button>
+      ${topics.map(t => `<button class="card topic ${state.picTopic === t.name ? "active" : ""}" data-topic="${esc(t.name)}"><span>${t.icon}</span><b>${esc(t.name)}</b><small>${t.words.length} từ</small></button>`).join("")}
+      ${myCount ? `<button class="card topic ${state.picTopic === "Của tôi" ? "active" : ""}" data-topic="Của tôi"><span>📌</span><b>Của tôi</b><small>${myCount} từ</small></button>` : ""}
+    </div>
+
+    <h2>Chọn trò chơi</h2>
+    <div class="modes">
+      ${GAMES.filter(g => g.min <= state.level).map(g => `<button class="card mode" data-game="${g.id}"><span class="ic">${g.icon}</span><b>${g.name}</b><span>${g.desc}</span></button>`).join("")}
+    </div>
+  `);
+  $("#chgLv").onclick = e => { e.preventDefault(); pickLevel(); };
+  document.querySelectorAll("[data-topic]").forEach(b => b.onclick = () => { state.picTopic = b.dataset.topic; save(); picView(); });
+  document.querySelectorAll("[data-game]").forEach(b => b.onclick = () => startGame(b.dataset.game));
+}
+
+function pickLevel() {
+  $("#view").classList.remove("kid");
+  render(`
+    <h1>Ai đang học?</h1>
+    <p class="sub">Chọn cấp độ phù hợp — có thể đổi bất cứ lúc nào.</p>
+    <div class="level-grid">
+      ${Object.entries(LV).map(([k, v]) => `
+        <button class="card level-card ${state.level == k ? "active" : ""}" data-lv="${k}">
+          <span class="lv-icon">${v.icon}</span>
+          <b>${v.name}</b><span class="muted">${v.age}</span>
+          <small>${v.desc}</small>
+        </button>`).join("")}
+    </div>`);
+  document.querySelectorAll("[data-lv]").forEach(b => b.onclick = () => {
+    state.level = +b.dataset.lv; state.picTopic = "all"; save(); picView();
+  });
+}
+
+function startGame(id) {
+  if (picPool().length < 4) { toast("Chủ đề này chưa đủ từ, hãy chọn chủ đề khác"); return; }
+  ({ learn: gLearn, listen: gListen, memory: gMemory, what: gWhat, spell: gSpell })[id]();
+}
+
+function gameHeader(title, progress) {
+  return `
+    <div class="row" style="justify-content:space-between;margin-bottom:12px">
+      <button class="btn icon" id="backPic">← Quay lại</button>
+      <span class="stars">⭐ <b class="star-count">${state.stars || 0}</b></span>
+    </div>
+    <div class="row" style="justify-content:space-between"><h1 style="font-size:20px">${title}</h1><span class="muted">${progress || ""}</span></div>`;
+}
+function bindBack() { $("#backPic").onclick = () => { pg = {}; if (window.speechSynthesis) speechSynthesis.cancel(); picView(); }; }
+
+function finish(score, total, again) {
+  const pct = total ? score / total : 1;
+  render(`
+    <div class="card" style="text-align:center;margin-top:20px">
+      <div class="celebrate">${pct >= 0.8 ? "🏆" : pct >= 0.5 ? "🎉" : "💪"}</div>
+      <h1>${pct >= 0.8 ? "Tuyệt vời!" : pct >= 0.5 ? "Giỏi lắm!" : "Cố lên nhé!"}</h1>
+      <p style="font-size:20px">Bạn nhận được <b>${score} ⭐</b>${total ? ` / ${total}` : ""}</p>
+      <div class="row" style="justify-content:center">
+        <button class="btn" id="otherGame">Chọn trò khác</button>
+        <button class="btn primary" id="playAgain">Chơi lại</button>
+      </div>
+    </div>`);
+  speak(pct >= 0.5 ? "Great job!" : "Good try!");
+  ding();
+  $("#playAgain").onclick = again;
+  $("#otherGame").onclick = picView;
+}
+
+function praise() { speak(PRAISE[Math.floor(Math.random() * PRAISE.length)]); }
+
+// Chọn ngẫu nhiên các đáp án sai, không trùng từ với đáp án đúng
+function distractors(w, pool, n) {
+  const seen = new Set([w.en.toLowerCase()]);
+  const out = [];
+  for (const x of shuffle(pool)) {
+    if (out.length >= n) break;
+    if (seen.has(x.en.toLowerCase())) continue;
+    seen.add(x.en.toLowerCase()); out.push(x);
+  }
+  return out;
+}
+
+/* ---------- 1. Xem & học ---------- */
+function gLearn() { pg = { list: shuffle(picPool()), i: 0 }; drawLearn(); }
+function drawLearn() {
+  const w = pg.list[pg.i];
+  render(`${gameHeader("👀 Xem & học", `${pg.i + 1} / ${pg.list.length}`)}
+    <div class="card learn-card">
+      <button class="pic-tap" id="tapPic" aria-label="Nghe">${picHTML(w, "xl")}</button>
+      <div class="pic-word">${esc(w.en)}</div>
+      ${state.level >= 2 ? `<div class="ipa">${esc(w.ipa || "")}</div>` : ""}
+      <div class="muted" style="font-size:18px">${esc(w.vi)}</div>
+      <div class="row" style="justify-content:center;margin-top:16px">
+        <button class="btn big-nav" id="prevW" ${pg.i === 0 ? "disabled" : ""}>◀</button>
+        <button class="btn primary big-nav" id="sayW">🔊</button>
+        <button class="btn big-nav" id="nextW">▶</button>
+      </div>
+      ${state.level >= 3 ? `<button class="btn icon" id="realPh" style="margin-top:14px">📷 Xem ảnh thật</button><div id="photos"></div>` : ""}
+    </div>`);
+  bindBack();
+  speak(w.en, 0.8);
+  $("#tapPic").onclick = $("#sayW").onclick = () => { speak(w.en, 0.8); $("#tapPic").classList.remove("pop"); void $("#tapPic").offsetWidth; $("#tapPic").classList.add("pop"); };
+  $("#prevW").onclick = () => { pg.i--; drawLearn(); };
+  $("#nextW").onclick = () => {
+    if (pg.i < pg.list.length - 1) { pg.i++; if (pg.i % 5 === 0) addStar(); drawLearn(); }
+    else finish(Math.floor(pg.list.length / 5), 0, gLearn);
+  };
+  // Thêm gợi ý chủ đề để ảnh đúng nghĩa hơn (vd: "hamburger" → món ăn, không phải thành phố Hamburg)
+  const HINT = { "Con vật": "animal", "Trái cây": "fruit", "Đồ ăn": "food", "Xe cộ": "vehicle", "Quần áo": "clothing", "Địa điểm": "building" };
+  if ($("#realPh")) $("#realPh").onclick = () => { $("#realPh").remove(); loadPhotos(`${w.en} ${HINT[w.topic] || ""}`.trim(), $("#photos")); };
+}
+
+/* ---------- 2. Nghe & chọn hình ---------- */
+function gListen() { pg = { list: shuffle(picPool()).slice(0, 10), i: 0, score: 0 }; drawListen(); }
+function drawListen() {
+  if (pg.i >= pg.list.length) return finish(pg.score, pg.list.length, gListen);
+  const pool = picPool();
+  const w = pg.list[pg.i];
+  const opts = shuffle([w, ...distractors(w, pool, lvl().opts - 1)]);
+  pg.miss = false;
+  render(`${gameHeader("👂 Nghe & chọn hình", `${pg.i + 1} / ${pg.list.length}`)}
+    <div class="card" style="text-align:center">
+      <p class="muted" style="margin:0 0 8px">Chạm vào hình đúng với từ bạn nghe</p>
+      <button class="btn primary big-say" id="sayQ">🔊</button>
+      ${state.level >= 2 ? `<div class="pic-word" style="margin-top:6px">${esc(w.en)}</div>` : ""}
+      <div class="pic-opts n${opts.length}">
+        ${opts.map((o, k) => `<button class="pic-opt" data-k="${k}">${picHTML(o, "md")}</button>`).join("")}
+      </div>
+      <div id="reveal" class="reveal"></div>
+    </div>`);
+  bindBack();
+  later(() => speak(w.en, 0.8), 250);
+  $("#sayQ").onclick = () => speak(w.en, 0.8);
+  document.querySelectorAll(".pic-opt").forEach(b => b.onclick = () => {
+    const o = opts[+b.dataset.k];
+    if (o.en.toLowerCase() === w.en.toLowerCase()) {
+      document.querySelectorAll(".pic-opt").forEach(x => x.disabled = true);
+      b.classList.add("right");
+      ding();
+      if (!pg.miss) { pg.score++; addStar(); }
+      $("#reveal").innerHTML = `<b>${esc(w.en)}</b> — ${esc(w.vi)}`;
+      later(praise, 250);
+      later(() => { pg.i++; drawListen(); }, 1500);
+    } else {
+      pg.miss = true;
+      b.classList.add("wrong", "shake"); b.disabled = true;
+      buzz();
+      later(() => speak(w.en, 0.8), 400);
+    }
+  });
+}
+
+/* ---------- 3. Hình này là gì? ---------- */
+function gWhat() { pg = { list: shuffle(picPool()).slice(0, 10), i: 0, score: 0 }; drawWhat(); }
+function drawWhat() {
+  if (pg.i >= pg.list.length) return finish(pg.score, pg.list.length, gWhat);
+  const pool = picPool();
+  const w = pg.list[pg.i];
+  const opts = shuffle([w, ...distractors(w, pool, lvl().opts - 1)]);
+  pg.miss = false;
+  render(`${gameHeader("❓ Hình này là gì?", `${pg.i + 1} / ${pg.list.length}`)}
+    <div class="card" style="text-align:center">
+      <div class="pic-show">${picHTML(w, "xl")}</div>
+      <div class="options">
+        ${opts.map((o, k) => `<button class="btn option word-opt" data-k="${k}">${esc(o.en)}</button>`).join("")}
+      </div>
+      <div id="reveal" class="reveal"></div>
+    </div>`);
+  bindBack();
+  document.querySelectorAll(".word-opt").forEach(b => b.onclick = () => {
+    const o = opts[+b.dataset.k];
+    if (o.en.toLowerCase() === w.en.toLowerCase()) {
+      document.querySelectorAll(".word-opt").forEach(x => x.disabled = true);
+      b.classList.add("correct");
+      ding(); speak(w.en, 0.85);
+      if (!pg.miss) { pg.score++; addStar(); }
+      $("#reveal").innerHTML = `${esc(w.ipa || "")} — ${esc(w.vi)}`;
+      later(() => { pg.i++; drawWhat(); }, 1500);
+    } else {
+      pg.miss = true;
+      b.classList.add("wrong", "shake"); b.disabled = true;
+      buzz();
+    }
+  });
+}
+
+/* ---------- 4. Lật hình ghép cặp ---------- */
+function gMemory() {
+  const seen = new Set();
+  const words = shuffle(picPool()).filter(w => !seen.has(w.en.toLowerCase()) && seen.add(w.en.toLowerCase())).slice(0, lvl().pairs);
+  const cards = [];
+  words.forEach((w, i) => {
+    cards.push({ key: i, w, face: "pic" });
+    cards.push({ key: i, w, face: state.level === 1 ? "pic" : "word" }); // Bé: ghép 2 hình giống nhau
+  });
+  pg = { cards: shuffle(cards), open: [], matched: 0, moves: 0, pairs: words.length, lock: false };
+  drawMemory();
+}
+function drawMemory() {
+  const cols = pg.cards.length <= 6 ? 3 : 4;
+  render(`${gameHeader("🧩 Lật hình ghép cặp", `Lượt: <span id="moves">${pg.moves}</span>`)}
+    <p class="muted" style="margin-top:0">${state.level === 1 ? "Lật 2 thẻ giống nhau để ghép cặp." : "Ghép mỗi hình với từ tiếng Anh của nó."}</p>
+    <div class="mem-grid" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">
+      ${pg.cards.map((c, i) => `
+        <button class="mem-card" data-i="${i}">
+          <span class="mem-back">❔</span>
+          <span class="mem-front">${c.face === "pic" ? picHTML(c.w, "sm") : `<span class="mem-word">${esc(c.w.en)}</span>`}</span>
+        </button>`).join("")}
+    </div>`);
+  bindBack();
+  document.querySelectorAll(".mem-card").forEach(b => b.onclick = () => flipCard(b));
+}
+function flipCard(b) {
+  const i = +b.dataset.i, c = pg.cards[i];
+  if (pg.lock || b.classList.contains("open") || b.classList.contains("done")) return;
+  b.classList.add("open");
+  speak(c.w.en, 0.85);
+  pg.open.push(b);
+  if (pg.open.length < 2) return;
+  pg.moves++; $("#moves").textContent = pg.moves;
+  const [a, d] = pg.open;
+  pg.open = [];
+  if (pg.cards[+a.dataset.i].key === pg.cards[+d.dataset.i].key) {
+    later(() => { a.classList.add("done"); d.classList.add("done"); ding(); }, 300);
+    pg.matched++;
+    addStar();
+    if (pg.matched === pg.pairs) later(() => finish(pg.pairs, pg.pairs, gMemory), 1200);
+  } else {
+    pg.lock = true;
+    later(() => { a.classList.remove("open"); d.classList.remove("open"); pg.lock = false; }, 1000);
+  }
+}
+
+/* ---------- 5. Xếp chữ ---------- */
+function gSpell() {
+  const maxLen = state.level === 2 ? 7 : 11;
+  const list = shuffle(picPool().filter(w => /^[a-z]+$/i.test(w.en) && w.en.length <= maxLen && w.en.length >= 3)).slice(0, 8);
+  if (list.length < 3) { toast("Chủ đề này chưa đủ từ để xếp chữ"); return picView(); }
+  pg = { list, i: 0, score: 0 };
+  drawSpell();
+}
+function drawSpell() {
+  if (pg.i >= pg.list.length) return finish(pg.score, pg.list.length, gSpell);
+  const w = pg.list[pg.i];
+  const target = w.en.toUpperCase();
+  let letters;
+  do { letters = shuffle(target.split("")); } while (letters.join("") === target && target.length > 1);
+  pg.miss = false;
+  pg.slots = Array(target.length).fill(null); // mỗi ô giữ chỉ số chữ cái
+  render(`${gameHeader("🔤 Xếp chữ", `${pg.i + 1} / ${pg.list.length}`)}
+    <div class="card" style="text-align:center">
+      <div class="pic-show">${picHTML(w, "lg")}</div>
+      <div class="muted" style="font-size:18px">${esc(w.vi)}</div>
+      <div class="slots" id="slots">${pg.slots.map((_, k) => `<button class="slot" data-s="${k}"></button>`).join("")}</div>
+      <div class="tiles" id="tiles">${letters.map((l, k) => `<button class="tile" data-t="${k}">${l}</button>`).join("")}</div>
+      <div class="row" style="justify-content:center;margin-top:14px">
+        <button class="btn icon" id="spSay">🔊 Nghe</button>
+        <button class="btn icon" id="spHint">💡 Gợi ý</button>
+      </div>
+      <div id="reveal" class="reveal"></div>
+    </div>`);
+  bindBack();
+  pg.letters = letters;
+  $("#spSay").onclick = () => speak(w.en, 0.75);
+  $("#spHint").onclick = () => {
+    pg.miss = true;
+    // Bỏ hết chữ sai, điền chữ đúng tiếp theo
+    const k = pg.slots.findIndex((t, idx) => t === null || pg.letters[t] !== target[idx]);
+    if (k < 0) return;
+    if (pg.slots[k] !== null) clearSlot(k);
+    const t = pg.letters.findIndex((l, idx) => l === target[k] && !pg.slots.includes(idx));
+    placeTile(t, k);
+  };
+  document.querySelectorAll(".tile").forEach(b => b.onclick = () => {
+    const k = pg.slots.indexOf(null);
+    if (k >= 0) placeTile(+b.dataset.t, k);
+  });
+  document.querySelectorAll(".slot").forEach(b => b.onclick = () => { if (pg.slots[+b.dataset.s] !== null) clearSlot(+b.dataset.s); });
+}
+function placeTile(t, k) {
+  pg.slots[k] = t;
+  document.querySelector(`.slot[data-s="${k}"]`).textContent = pg.letters[t];
+  document.querySelector(`.tile[data-t="${t}"]`).classList.add("used");
+  document.querySelector(`.tile[data-t="${t}"]`).disabled = true;
+  tone([520], 0.05);
+  if (!pg.slots.includes(null)) checkSpell();
+}
+function clearSlot(k) {
+  const t = pg.slots[k];
+  pg.slots[k] = null;
+  document.querySelector(`.slot[data-s="${k}"]`).textContent = "";
+  const tile = document.querySelector(`.tile[data-t="${t}"]`);
+  tile.classList.remove("used"); tile.disabled = false;
+}
+function checkSpell() {
+  const w = pg.list[pg.i];
+  const word = pg.slots.map(t => pg.letters[t]).join("");
+  if (word === w.en.toUpperCase()) {
+    $("#slots").classList.add("right");
+    document.querySelectorAll(".slot, .tile").forEach(b => b.disabled = true);
+    ding(); speak(w.en, 0.85);
+    if (!pg.miss) { pg.score++; addStar(); }
+    $("#reveal").innerHTML = `<b>${esc(w.en)}</b> ${esc(w.ipa || "")}`;
+    later(() => { pg.i++; drawSpell(); }, 1600);
+  } else {
+    pg.miss = true;
+    buzz();
+    $("#slots").classList.add("shake");
+    later(() => {
+      $("#slots").classList.remove("shake");
+      pg.slots.forEach((t, k) => { if (pg.letters[t] !== w.en.toUpperCase()[k]) clearSlot(k); });
+    }, 600);
+  }
+}
+
+/* ---------- Ảnh thật (Openverse, đã lọc nội dung người lớn) ---------- */
+async function fetchPhotos(word, n = 4) {
+  const r = await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(word)}&page_size=${n}&mature=false`);
+  if (!r.ok) throw new Error("photos " + r.status);
+  const j = await r.json();
+  return (j.results || []).map(x => ({ src: x.thumbnail || x.url, title: x.title, creator: x.creator, license: x.license, link: x.foreign_landing_url }));
+}
+async function loadPhotos(word, el) {
+  el.innerHTML = `<p class="muted">Đang tải ảnh…</p>`;
+  try {
+    const photos = await fetchPhotos(word);
+    if (!photos.length) { el.innerHTML = `<p class="muted">Không tìm thấy ảnh.</p>`; return []; }
+    el.innerHTML = `<div class="photo-grid">${photos.map(p => `
+      <a href="${esc(p.link)}" target="_blank" rel="noopener" class="photo"><img src="${esc(p.src)}" alt="${esc(p.title || word)}" loading="lazy"></a>`).join("")}</div>
+      <p class="muted" style="font-size:11px;margin:6px 0 0">Ảnh từ Openverse (giấy phép Creative Commons): ${photos.map(p => esc(p.creator || "?") + " (" + esc((p.license || "").toUpperCase()) + ")").join(", ")}</p>`;
+    return photos;
+  } catch (e) {
+    el.innerHTML = `<p class="muted">Không tải được ảnh — kiểm tra kết nối mạng.</p>`;
+    return [];
+  }
+}
