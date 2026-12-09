@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Học Tiếng Anh</title>
+  <meta name="description" content="Ứng dụng học từ vựng tiếng Anh: thẻ ghi nhớ, trắc nghiệm, nghe viết, luyện phát âm.">
+  <meta name="theme-color" content="#4f46e5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Học Tiếng Anh">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <nav class="nav" id="nav">
+      <div class="brand"><img src="icon.svg" alt="" width="32" height="32"><span>Học Tiếng Anh</span></div>
+      <button data-view="home" class="active"><span class="ic">🏠</span><span>Trang chủ</span></button>
+      <button data-view="cards"><span class="ic">🃏</span><span>Thẻ nhớ</span></button>
+      <button data-view="quiz"><span class="ic">✅</span><span>Trắc nghiệm</span></button>
+      <button data-view="listen"><span class="ic">🎧</span><span>Nghe viết</span></button>
+      <button data-view="speak"><span class="ic">🎤</span><span>Phát âm</span></button>
+      <button data-view="words"><span class="ic">📚</span><span>Từ vựng</span></button>
+    </nav>
+    <main id="view"></main>
+  </div>
+  <div id="toast" class="toast"></div>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

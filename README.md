@@ -1,0 +1,25 @@
+# Học Tiếng Anh (PWA)
+
+Ứng dụng web học từ vựng tiếng Anh, chạy trên máy tính và điện thoại, cài được như app, dùng được khi không có mạng.
+
+## Tính năng
+- **Thẻ nhớ**: lật thẻ, ôn tập ngắt quãng (Leitner: 1 → 3 → 7 → 14 → 30 → 60 ngày)
+- **Trắc nghiệm**: 10 câu, Anh → Việt và Việt → Anh
+- **Nghe viết**: nghe máy đọc rồi gõ lại
+- **Phát âm**: nói vào micro, máy chấm điểm (Chrome/Edge/Safari mới)
+- **Từ vựng**: 60 từ theo 6 chủ đề, tìm kiếm, tự thêm từ, sao lưu/khôi phục tiến độ
+
+## Chạy trên máy tính
+```
+python -m http.server 8080
+```
+Mở http://localhost:8080
+
+## Dùng trên điện thoại
+Cần đưa thư mục này lên một host HTTPS miễn phí (GitHub Pages, Netlify Drop, Cloudflare Pages…),
+rồi mở link trên điện thoại:
+- Android (Chrome): menu ⋮ → **Thêm vào màn hình chính / Cài đặt ứng dụng**
+- iPhone (Safari): nút Chia sẻ → **Thêm vào MH chính**
+
+## Thêm từ vựng
+Sửa `data.js` (mỗi từ: `[tiếng Anh, phiên âm, nghĩa, câu ví dụ]`), sau đó tăng phiên bản `CACHE` trong `sw.js`.
