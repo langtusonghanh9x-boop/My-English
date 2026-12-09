@@ -91,24 +91,59 @@ function toast(msg) {
   toast.timer = setTimeout(() => t.classList.remove("show"), 1800);
 }
 
-let voice = null;
+let voice = null, viVoice = null;
 function pickVoice() {
   const voices = speechSynthesis.getVoices();
   voice = voices.find(v => v.lang === "en-US" && /Google|Natural|Samantha|Aria|Jenny/i.test(v.name))
        || voices.find(v => v.lang === "en-US")
        || voices.find(v => v.lang && v.lang.startsWith("en")) || null;
+  viVoice = voices.find(v => /^vi/i.test(v.lang) && /Natural|Online|Google/i.test(v.name))
+         || voices.find(v => /^vi/i.test(v.lang)) || null;
 }
 if ("speechSynthesis" in window) {
   pickVoice();
   speechSynthesis.onvoiceschanged = pickVoice;
 }
-function speak(text, rate = 0.9) {
-  if (!("speechSynthesis" in window)) { toast("Trình duyệt không hỗ trợ đọc"); return; }
+
+// Giọng đọc dự phòng (Google) khi máy không có sẵn giọng phù hợp, ví dụ tiếng Việt trên Chrome máy tính
+let ttsAudio = null;
+function stopAudio() { if (ttsAudio) { ttsAudio.pause(); ttsAudio = null; } }
+function speakOnline(text, lang, rate) {
+  stopAudio();
+  // Chia câu dài thành các đoạn ≤ 180 ký tự
+  const parts = [];
+  let cur = "";
+  for (const piece of text.split(/(?<=[.!?,;:])\s+/)) {
+    if ((cur + " " + piece).trim().length > 180 && cur) { parts.push(cur); cur = piece; }
+    else cur = (cur + " " + piece).trim();
+  }
+  if (cur) parts.push(cur);
+  const play = i => {
+    if (i >= parts.length) return;
+    const a = new Audio(`https://translate.googleapis.com/translate_tts?client=gtx&ie=UTF-8&tl=${lang}&q=${encodeURIComponent(parts[i].slice(0, 200))}`);
+    a.playbackRate = Math.max(0.6, Math.min(1.2, rate / 0.9));
+    a.onended = () => { if (ttsAudio === a) play(i + 1); };
+    ttsAudio = a;
+    a.play().catch(() => toast("Không phát được giọng đọc"));
+  };
+  play(0);
+}
+
+function speak(text, rate = 0.9, lang = "en-US") {
+  const isVi = /^vi/i.test(lang);
+  const v = isVi ? viVoice : voice;
+  stopAudio();
+  if (!("speechSynthesis" in window) || (!v && (isVi || !speechSynthesis.getVoices().length))) {
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    if (navigator.onLine) speakOnline(text, isVi ? "vi" : "en", rate);
+    else toast("Máy chưa có giọng đọc " + (isVi ? "tiếng Việt" : "tiếng Anh"));
+    return;
+  }
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = "en-US";
+  u.lang = isVi ? "vi-VN" : "en-US";
   u.rate = rate;
-  if (voice) u.voice = voice;
+  if (v) u.voice = v;
   speechSynthesis.speak(u);
 }
 
@@ -139,10 +174,11 @@ function topicSelect(onChange) {
 if (state.topic !== "all" && !topicNames().includes(state.topic)) state.topic = "all";
 
 /* ---------- Điều hướng ---------- */
-const views = { home, dict: dictView, pics: picView, convo: convoView, cards, quiz, listen, speakView, words };
+const views = { home, dict: dictView, pics: picView, convo: convoView, interp: interpView, cards, quiz, listen, speakView, words };
 const viewAlias = { speak: "speakView" };
 function go(name) {
   if (window.speechSynthesis) speechSynthesis.cancel();
+  stopAudio();
   stopRecognition();
   $("#view").className = "";
   pg = {}; // huỷ ván chơi hình ảnh đang dở
@@ -190,6 +226,7 @@ function home() {
     <div class="modes">
       <button class="card mode" data-go="pics"><span class="ic">🖼️</span><b>Học qua hình</b><span>Trò chơi cho bé đến người lớn</span></button>
       <button class="card mode" data-go="convo"><span class="ic">💬</span><b>Giao tiếp</b><span>Nói chuyện qua lại theo tình huống</span></button>
+      <button class="card mode" data-go="interp"><span class="ic">🔁</span><b>Phiên dịch</b><span>Nói Việt ↔ Anh, app dịch và đọc to</span></button>
       <button class="card mode" data-go="dict"><span class="ic">📖</span><b>Tra từ điển</b><span>Tra mọi từ Anh ↔ Việt</span></button>
       <button class="card mode" data-go="cards"><span class="ic">🃏</span><b>Thẻ nhớ</b><span>Lật thẻ, ôn tập ngắt quãng</span></button>
       <button class="card mode" data-go="quiz"><span class="ic">✅</span><b>Trắc nghiệm</b><span>10 câu chọn nghĩa đúng</span></button>
@@ -568,7 +605,7 @@ function words() {
 
 /* ---------- Khởi động ---------- */
 const start = location.hash.slice(1);
-go(["home", "dict", "pics", "convo", "cards", "quiz", "listen", "speak", "words"].includes(start) ? start : "home");
+go(["home", "dict", "pics", "convo", "interp", "cards", "quiz", "listen", "speak", "words"].includes(start) ? start : "home");
 
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   navigator.serviceWorker.register("sw.js").catch(() => {});

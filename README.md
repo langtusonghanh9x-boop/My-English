@@ -3,6 +3,8 @@
 Ứng dụng web học từ vựng tiếng Anh, chạy trên máy tính và điện thoại, cài được như app, dùng được khi không có mạng.
 
 ## Tính năng
+- **Phiên dịch** (cần mạng): bấm "Tiếng Việt" hoặc "English" rồi nói, app nghe, dịch sang thứ tiếng kia
+  và đọc to. Có thể gõ thay vì nói (tự nhận ra ngôn ngữ), nghe lại, đọc chậm, chép, thêm câu vào bộ học.
 - **Giao tiếp**: hội thoại qua lại với nhân vật trong 9 tình huống (làm quen, mua kem, thú cưng, quán cà phê,
   mua quần áo, hỏi đường, khách sạn, khám bệnh, phỏng vấn). Trả lời bằng giọng nói, gõ phím hoặc chọn gợi ý;
   app hiểu câu trả lời tự do theo từ khoá, rẽ nhánh hội thoại, nhớ tên bạn và chấm điểm phát âm.

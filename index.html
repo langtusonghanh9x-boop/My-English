@@ -6,6 +6,7 @@
   <title>Học Tiếng Anh</title>
   <meta name="description" content="Ứng dụng học từ vựng tiếng Anh: thẻ ghi nhớ, trắc nghiệm, nghe viết, luyện phát âm.">
   <meta name="theme-color" content="#4f46e5">
+  <meta name="referrer" content="no-referrer">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Học Tiếng Anh">
@@ -22,11 +23,12 @@
       <button data-view="dict"><span class="ic">📖</span><span>Tra từ</span></button>
       <button data-view="pics"><span class="ic">🖼️</span><span>Hình ảnh</span></button>
       <button data-view="convo"><span class="ic">💬</span><span>Giao tiếp</span></button>
+      <button data-view="interp"><span class="ic">🔁</span><span>Phiên dịch</span></button>
       <button data-view="cards"><span class="ic">🃏</span><span>Thẻ nhớ</span></button>
       <button data-view="quiz" class="desk-only"><span class="ic">✅</span><span>Trắc nghiệm</span></button>
       <button data-view="listen" class="desk-only"><span class="ic">🎧</span><span>Nghe viết</span></button>
       <button data-view="speak" class="desk-only"><span class="ic">🎤</span><span>Phát âm</span></button>
-      <button data-view="words"><span class="ic">📚</span><span>Từ vựng</span></button>
+      <button data-view="words" class="desk-only"><span class="ic">📚</span><span>Từ vựng</span></button>
     </nav>
     <main id="view"></main>
   </div>
@@ -37,6 +39,7 @@
   <script src="convo-data.js"></script>
   <script src="convo.js"></script>
   <script src="dict.js"></script>
+  <script src="interp.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

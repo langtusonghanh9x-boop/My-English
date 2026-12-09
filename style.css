@@ -314,3 +314,28 @@ input[type=text]:focus, select:focus { outline: 2px solid var(--primary); outlin
   border-radius: 12px; padding: 8px 12px; cursor: pointer; font-weight: 600;
 }
 .sug-text small { display: block; font-weight: 400; color: var(--muted); }
+
+/* ---------- Phiên dịch ---------- */
+.ilog { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.ientry { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; animation: fadeUp .25s ease; }
+.ientry.from-en { border-left: 4px solid #0ea5e9; }
+.ientry.from-vi { border-left: 4px solid #ef4444; }
+.isrc { color: var(--muted); font-size: 15px; }
+.idst { font-size: 20px; font-weight: 700; margin-top: 4px; }
+.lang-badge {
+  display: inline-block; font-size: 11px; font-weight: 800; padding: 1px 6px; border-radius: 6px;
+  background: #ef4444; color: #fff; vertical-align: middle; margin-right: 4px; letter-spacing: .5px;
+}
+.lang-badge.en { background: #0ea5e9; }
+.interp-bar { position: sticky; bottom: calc(74px + env(safe-area-inset-bottom)); z-index: 5; padding: 12px; }
+@media (min-width: 900px) { .interp-bar { bottom: 12px; } }
+.live { min-height: 24px; margin-bottom: 8px; font-size: 17px; }
+.interp-mics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.imic { flex-direction: column; gap: 2px; min-height: 84px; }
+.imic b { font-size: 16px; }
+.imic small { font-weight: 400; color: var(--muted); font-size: 12px; }
+.imic .lang-badge { font-size: 14px; padding: 2px 8px; }
+.imic.listening { background: var(--bad); border-color: var(--bad); color: #fff; animation: pulse 1s infinite; }
+.imic.listening small { color: #fff; }
+.msg-tools { flex-wrap: wrap; }
+.msg-tools button { white-space: nowrap; }
