@@ -17,6 +17,7 @@ function interpView() {
       <label class="row" style="gap:6px;cursor:pointer"><input type="checkbox" id="autoSpk" ${state.autoSpeak ? "checked" : ""}> Tự đọc bản dịch</label>
       <button class="btn icon" id="clrInterp">🗑 Xoá lịch sử</button>
     </div>
+    ${aiSettingsHTML()}
     <div id="ilog" class="ilog"></div>
     <div class="card interp-bar">
       <div id="live" class="live"></div>
@@ -32,6 +33,7 @@ function interpView() {
     </div>
   `);
   drawLog();
+  bindAiSettings(interpView);
   $("#autoSpk").onchange = e => { state.autoSpeak = e.target.checked; save(); };
   $("#clrInterp").onclick = () => { if (!(state.interp || []).length || confirm("Xoá toàn bộ lịch sử phiên dịch?")) { state.interp = []; save(); drawLog(); } };
   document.querySelectorAll(".imic").forEach(b => b.onclick = () => listenInterp(b.dataset.lang));
@@ -45,7 +47,7 @@ function drawLog() {
   $("#ilog").innerHTML = list.length ? list.map((e, i) => `
     <div class="ientry ${e.from === "en" ? "from-en" : "from-vi"}">
       <div class="isrc"><span class="lang-badge ${e.from === "en" ? "en" : ""}">${LANGS[e.from].short}</span> ${esc(e.src)}</div>
-      <div class="idst"><span class="lang-badge ${e.from === "en" ? "" : "en"}">${LANGS[LANGS[e.from].to].short}</span> ${esc(e.dst)}</div>
+      <div class="idst"><span class="lang-badge ${e.from === "en" ? "" : "en"}">${LANGS[LANGS[e.from].to].short}</span> ${esc(e.dst)}${e.via === "ai" ? ` <span class="via-ai" title="Dịch bằng AI theo ngữ cảnh">✨ AI</span>` : ""}</div>
       <div class="msg-tools">
         <button data-i="${i}" data-act="dst">🔊 Bản dịch</button>
         <button data-i="${i}" data-act="slow">🐢</button>
@@ -81,22 +83,29 @@ function drawLog() {
 async function translateText(text, from) {
   $("#live").innerHTML = `<span class="muted">Đang dịch…</span>`;
   try {
-    let to, out;
+    let to, out, via = "google", guess = null;
     if (!from) {
       // Gõ phím: tự nhận ra là tiếng Việt hay tiếng Anh
-      const guess = await gtx(text, "auto", "vi");
+      guess = await gtx(text, "auto", "vi");
       from = guess.detected === "vi" ? "vi" : "en";
-      out = from === "vi" ? await gtx(text, "vi", "en") : guess;
-    } else {
-      out = await gtx(text, from, LANGS[from].to);
     }
     to = LANGS[from].to;
-    const entry = { src: text, dst: out.text, from, t: Date.now() };
+    if (aiEnabled()) {
+      $("#live").innerHTML = `<span class="muted">✨ AI đang dịch theo ngữ cảnh…</span>`;
+      try {
+        out = await aiTranslate(text, from, to, { history: state.interp || [], situation: state.aiSituation, tone: state.aiTone });
+        via = "ai";
+      } catch (e) {
+        toast(e.message + " — dùng Google Dịch");
+      }
+    }
+    if (via !== "ai") out = (guess && from === "en") ? guess.text : (await gtx(text, from, to)).text;
+    const entry = { src: text, dst: out, from, via, t: Date.now() };
     state.interp = [...(state.interp || []), entry].slice(-40);
     markStudied(); save();
     $("#live").innerHTML = "";
     drawLog();
-    if (state.autoSpeak) speak(out.text, 0.95, LANGS[to].tts);
+    if (state.autoSpeak) speak(out, 0.95, LANGS[to].tts);
   } catch (e) {
     $("#live").innerHTML = `<span class="feedback no" style="display:block">Không dịch được — kiểm tra kết nối mạng.</span>`;
   }

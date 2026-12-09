@@ -237,11 +237,25 @@ function bindResult(res) {
     const [gi, di] = b.dataset.trdef.split("-").map(Number);
     const d = defs[gi][di];
     b.disabled = true;
+    const word = (res.entries && res.entries[0]?.word) || res.query;
+    const box = $(`#trdef-${gi}-${di}`);
+    // Có AI: dịch sát nghĩa theo ngữ cảnh từ đang tra; không có: Google Dịch
+    if (aiEnabled()) {
+      box.textContent = "✨ AI đang dịch…";
+      try {
+        const opt = { situation: `An English dictionary entry for the word "${word}". Translate so a Vietnamese learner understands this exact sense of the word.`, tone: "natural" };
+        const def = await aiTranslate(d.definition, "en", "vi", opt);
+        const ex = d.example ? await aiTranslate(d.example, "en", "vi", opt) : "";
+        box.textContent = "→ " + def + (ex ? " · Ví dụ: " + ex : "") + "  ✨";
+        b.remove();
+        return;
+      } catch (e) { toast(e.message + " — dùng Google Dịch"); }
+    }
     try {
       const t = await gtx(d.definition + (d.example ? "\n" + d.example : ""), "en", "vi");
-      $(`#trdef-${gi}-${di}`).textContent = "→ " + t.text.replace("\n", " · Ví dụ: ");
+      box.textContent = "→ " + t.text.replace("\n", " · Ví dụ: ");
       b.remove();
-    } catch (e) { b.disabled = false; toast("Không dịch được"); }
+    } catch (e) { b.disabled = false; box.textContent = ""; toast("Không dịch được"); }
   });
 
   let photo = null;

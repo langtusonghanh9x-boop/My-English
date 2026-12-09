@@ -3,6 +3,10 @@
 Ứng dụng web học từ vựng tiếng Anh, chạy trên máy tính và điện thoại, cài được như app, dùng được khi không có mạng.
 
 ## Tính năng
+- **Dịch thông minh bằng AI (Claude)** — tuỳ chọn, trong mục Phiên dịch: dịch theo ngữ cảnh cuộc trò chuyện,
+  chọn giọng điệu (tự nhiên / lịch sự / thân mật / trang trọng) và tình huống, xưng hô và thành ngữ tự nhiên.
+  Cũng dùng cho nút "Dịch" định nghĩa trong Từ điển. Cần khoá API Claude của bạn (lấy tại platform.claude.com,
+  tính phí theo lượt). Khoá chỉ lưu trên thiết bị, không nằm trong file sao lưu. Chưa có khoá thì dùng Google Dịch.
 - **Phiên dịch** (cần mạng): bấm "Tiếng Việt" hoặc "English" rồi nói, app nghe, dịch sang thứ tiếng kia
   và đọc to. Có thể gõ thay vì nói (tự nhận ra ngôn ngữ), nghe lại, đọc chậm, chép, thêm câu vào bộ học.
 - **Giao tiếp**: hội thoại qua lại với nhân vật trong 9 tình huống (làm quen, mua kem, thú cưng, quán cà phê,
