@@ -108,7 +108,7 @@ if ("speechSynthesis" in window) {
 // Giọng đọc dự phòng (Google) khi máy không có sẵn giọng phù hợp, ví dụ tiếng Việt trên Chrome máy tính
 let ttsAudio = null;
 function stopAudio() { if (ttsAudio) { ttsAudio.pause(); ttsAudio = null; } }
-function speakOnline(text, lang, rate) {
+function speakOnline(text, lang, rate, onEnd) {
   stopAudio();
   // Chia câu dài thành các đoạn ≤ 180 ký tự
   const parts = [];
@@ -119,24 +119,31 @@ function speakOnline(text, lang, rate) {
   }
   if (cur) parts.push(cur);
   const play = i => {
-    if (i >= parts.length) return;
+    if (i >= parts.length) { if (onEnd) onEnd(); return; }
     const a = new Audio(`https://translate.googleapis.com/translate_tts?client=gtx&ie=UTF-8&tl=${lang}&q=${encodeURIComponent(parts[i].slice(0, 200))}`);
     a.playbackRate = Math.max(0.6, Math.min(1.2, rate / 0.9));
     a.onended = () => { if (ttsAudio === a) play(i + 1); };
     ttsAudio = a;
-    a.play().catch(() => toast(tr("Không phát được giọng đọc", "Could not play the voice")));
+    a.play().catch(() => { toast(tr("Không phát được giọng đọc", "Could not play the voice")); if (onEnd) onEnd(); });
   };
   play(0);
 }
 
-function speak(text, rate = 0.9, lang = "en-US") {
+// onEnd: gọi một lần khi đọc xong (dùng cho chế độ nói chuyện rảnh tay)
+let speakSeq = 0;
+function speak(text, rate = 0.9, lang = "en-US", onEnd) {
   const isVi = /^vi/i.test(lang);
   const v = isVi ? viVoice : voice;
+  const my = ++speakSeq;
+  let fired = false;
+  const done = onEnd ? () => { if (!fired && my === speakSeq) { fired = true; clearTimeout(timer); onEnd(); } } : null;
+  // phòng khi trình duyệt không báo “đọc xong”
+  const timer = onEnd ? setTimeout(done, 2500 + text.split(/\s+/).length * 520 / Math.max(rate, 0.5)) : 0;
   stopAudio();
   if (!("speechSynthesis" in window) || (!v && (isVi || !speechSynthesis.getVoices().length))) {
     if (window.speechSynthesis) speechSynthesis.cancel();
-    if (navigator.onLine) speakOnline(text, isVi ? "vi" : "en", rate);
-    else toast(isVi ? tr("Máy chưa có giọng đọc tiếng Việt", "No Vietnamese voice on this device") : tr("Máy chưa có giọng đọc tiếng Anh", "No English voice on this device"));
+    if (navigator.onLine) speakOnline(text, isVi ? "vi" : "en", rate, done);
+    else { toast(isVi ? tr("Máy chưa có giọng đọc tiếng Việt", "No Vietnamese voice on this device") : tr("Máy chưa có giọng đọc tiếng Anh", "No English voice on this device")); if (done) done(); }
     return;
   }
   speechSynthesis.cancel();
@@ -144,6 +151,7 @@ function speak(text, rate = 0.9, lang = "en-US") {
   u.lang = isVi ? "vi-VN" : "en-US";
   u.rate = rate;
   if (v) u.voice = v;
+  if (done) { u.onend = done; u.onerror = done; }
   speechSynthesis.speak(u);
 }
 
@@ -185,6 +193,7 @@ function go(name) {
   tst = null; // huỷ bài kiểm tra đang xem
   document.body.classList.remove("printing");
   cv = null; // huỷ hội thoại đang dở
+  ac = null; // huỷ trò chuyện AI đang mở
   document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("active", b.dataset.view === name));
   location.hash = name;
   views[viewAlias[name] || name]();

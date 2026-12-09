@@ -16,6 +16,8 @@ function convoView() {
   render(`
     <h1>${tr("Giao tiếp", "Conversation")}</h1>
     <p class="sub">${tr("Trò chuyện qua lại với nhân vật trong các tình huống thật. Bạn trả lời bằng <b>giọng nói</b>, <b>gõ phím</b> hoặc <b>chọn gợi ý</b>.", "Chat back and forth with characters in real situations. Answer by <b>speaking</b>, <b>typing</b> or <b>picking a suggestion</b>.")}</p>
+    ${aiChatCard()}
+    <h2>${tr("Tình huống có sẵn", "Ready-made situations")}</h2>
     ${Recognition ? "" : `<div class="feedback no" style="margin-bottom:12px">${tr("Trình duyệt này chưa nghe được giọng nói — bạn vẫn có thể gõ hoặc chọn gợi ý. Dùng Chrome/Edge hoặc Safari mới để nói.", "This browser can't hear your voice — you can still type or pick suggestions. Use Chrome/Edge or a recent Safari to speak.")}</div>`}
     ${groups.map(g => `
       <h2>${cvLevel(g.l)}</h2>
@@ -29,6 +31,7 @@ function convoView() {
       </div>`).join("")}
   `);
   document.querySelectorAll("[data-cv]").forEach(b => b.onclick = () => startConvo(b.dataset.cv));
+  bindAiChatCard();
 }
 
 function startConvo(id) {

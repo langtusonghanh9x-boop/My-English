@@ -53,3 +53,12 @@ Bấm nút **VI / EN** ở góc trang chủ (hoặc thanh bên trên máy tính)
 - Nộp bài xong có điểm, kết quả theo kỹ năng, đáp án và giải thích cho từng câu (cả câu đúng lẫn sai).
 - In đề (kèm hoặc không kèm đáp án ở trang riêng) hoặc lưu PDF; đề được lưu lại theo mã đề.
 - “Tự kiểm tra câu của bạn” và bài Giao tiếp cũng tự phát hiện lỗi ngữ pháp thường gặp và gợi ý sửa.
+
+## Trò chuyện tự do với AI
+
+Trong mục **Giao tiếp**, bấm **✨ Bắt đầu trò chuyện** (cần khoá API Claude, tính phí theo lượt).
+- Chọn người nói chuyện (bạn mới, giáo viên, khách du lịch, đồng nghiệp, nhân viên nhà hàng / cửa hàng, nhà tuyển dụng, bác sĩ), chủ đề và mức độ.
+- Nói (🎤 EN) hoặc gõ bất cứ điều gì; không biết nói thì bấm **VI** và nói tiếng Việt — AI chỉ cách nói bằng tiếng Anh.
+- AI đáp lại tự nhiên và đọc to; mỗi câu của bạn được sửa nhẹ nhàng kèm giải thích; có nút Dịch, 💡 Gợi ý trả lời.
+- **🔁 Rảnh tay**: AI nói xong tự nghe bạn nói, cứ thế nói qua lại như gọi điện.
+- **🏁 Kết thúc & nhận xét**: chấm điểm nói, lỗi cần sửa, mẫu câu nên học.

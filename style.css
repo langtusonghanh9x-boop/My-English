@@ -448,3 +448,16 @@ html[lang="vi"] .lang-switch [data-lang="vi"], html[lang="en"] .lang-switch [dat
   #printArea * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   @page { margin: 14mm; }
 }
+
+/* ---------- Trò chuyện tự do với AI ---------- */
+.ac-card { border: 2px solid var(--primary); background: linear-gradient(135deg, var(--primary-soft), var(--card)); margin-bottom: 6px; }
+.ac-partners { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.ac-partner { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; cursor: pointer; border: 2px solid transparent; font: inherit; color: inherit; }
+.ac-partner span { font-size: 30px; line-height: 1.1; }
+.ac-partner small { color: var(--muted); line-height: 1.35; }
+.ac-partner.active { border-color: var(--primary); background: var(--primary-soft); }
+.ac-opt { gap: 8px; margin-top: 12px; cursor: pointer; font-size: 15px; align-items: flex-start; flex-wrap: nowrap; }
+.ac-opt input { margin-top: 3px; }
+#acMicVi { padding: 0 12px; }
+.ac-summary { line-height: 1.6; font-size: 15px; }
+.ac-sum-body { margin-top: 8px; }

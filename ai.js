@@ -45,7 +45,6 @@ const LANG_NAME = { vi: "Vietnamese", en: "English" };
  * situation: mô tả tình huống (tuỳ chọn), tone: khoá trong AI_TONES
  */
 async function aiTranslate(text, from, to, { history = [], situation = "", tone = "natural" } = {}) {
-  const { Anthropic, client } = await aiClient();
   const convo = history.slice(-6).map(h => `[${h.from.toUpperCase()}] ${h.src}\n  → [${(h.from === "vi" ? "en" : "vi").toUpperCase()}] ${h.dst}`).join("\n");
   const prompt =
 `Situation: ${situation || "not specified"}
@@ -54,19 +53,25 @@ ${convo ? `Conversation so far (oldest first):\n${convo}\n` : ""}
 Translate this ${LANG_NAME[from]} utterance into ${LANG_NAME[to]}:
 <utterance>${text}</utterance>`;
 
+  return aiCall({ system: AI_SYSTEM, messages: [{ role: "user", content: prompt }] });
+}
+
+/** Gọi Claude, trả về chữ. Lỗi được đổi thành AiError có thông báo dễ hiểu. */
+async function aiCall({ system, messages, maxTokens = 4000, effort = "low" }) {
+  const { Anthropic, client } = await aiClient();
   try {
     const res = await client.beta.messages.create({
       model: AI_MODEL,
-      max_tokens: 4000,
+      max_tokens: maxTokens,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default", // nếu bị từ chối vì bộ lọc an toàn, máy chủ tự chạy lại trên model dự phòng
-      output_config: { effort: "low" }, // câu ngắn: ưu tiên nhanh
-      system: AI_SYSTEM,
-      messages: [{ role: "user", content: prompt }]
+      output_config: { effort }, // câu ngắn: ưu tiên nhanh
+      system,
+      messages
     });
-    if (res.stop_reason === "refusal") throw new AiError("refusal", tr("AI từ chối dịch câu này", "The AI declined to translate this"));
+    if (res.stop_reason === "refusal") throw new AiError("refusal", tr("AI từ chối trả lời nội dung này", "The AI declined to answer this"));
     const out = res.content.filter(b => b.type === "text").map(b => b.text).join("").trim();
-    if (!out) throw new AiError("empty", tr("AI không trả về bản dịch", "The AI returned no translation"));
+    if (!out) throw new AiError("empty", tr("AI không trả lời", "The AI returned nothing"));
     return out;
   } catch (e) {
     if (e instanceof AiError) throw e;
@@ -79,6 +84,33 @@ Translate this ${LANG_NAME[from]} utterance into ${LANG_NAME[to]}:
   }
 }
 class AiError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
+
+/* ---------- Ô nhập khoá API (dùng ở Phiên dịch và Trò chuyện với AI) ---------- */
+function aiKeyHTML() {
+  return `
+    <label class="muted" style="font-size:13px">${tr("Khoá API Claude", "Claude API key")}
+      <input type="password" id="aiKey" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
+    </label>
+    <button class="btn primary" id="aiSave">${tr("Lưu & bật", "Save & turn on")}</button>
+    <p class="muted" style="font-size:12px;margin:0">
+      ${tr("Lấy khoá tại", "Get a key at")} <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a> ${tr("(cần nạp tiền, tính phí theo lượt dùng — mỗi câu ngắn chỉ vài phần nghìn đô-la).", "(prepaid credit, billed per use — a short sentence costs a fraction of a cent).")}
+      ${tr("Khoá chỉ lưu trên thiết bị này, không có trong file sao lưu. Không dùng app trên máy người khác khi đã lưu khoá.", "The key is stored only on this device and is not in backups. Don't save your key on someone else's device.")}
+    </p>`;
+}
+function bindAiKey(onChange) {
+  if (!$("#aiSave")) return;
+  $("#aiSave").onclick = async () => {
+    const k = $("#aiKey").value.trim();
+    if (!/^sk-ant-/.test(k)) { toast(tr("Khoá API thường bắt đầu bằng sk-ant-", "API keys usually start with sk-ant-")); return; }
+    setAiKey(k);
+    $("#aiSave").disabled = true; $("#aiSave").textContent = tr("Đang kiểm tra…", "Checking…");
+    try { await aiTranslate("Xin chào", "vi", "en"); toast(tr("Đã bật AI ✔", "AI is on ✔")); onChange(); }
+    catch (e) {
+      if (e.code === "auth") { setAiKey(""); toast(e.message); onChange(); }
+      else { toast(e.message + tr(" — khoá vẫn được lưu", " — the key is still saved")); onChange(); }
+    }
+  };
+}
 
 /* ---------- Khung cài đặt (dùng trong màn hình Phiên dịch) ---------- */
 function aiSettingsHTML() {
@@ -98,32 +130,14 @@ function aiSettingsHTML() {
         </label>
         ${on ? `
           <div class="row"><button class="btn" id="aiTest">${tr("Kiểm tra kết nối", "Test connection")}</button><button class="btn bad" id="aiRemove">${tr("Gỡ khoá API", "Remove API key")}</button></div>`
-        : `
-          <label class="muted" style="font-size:13px">${tr("Khoá API Claude", "Claude API key")}
-            <input type="password" id="aiKey" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
-          </label>
-          <button class="btn primary" id="aiSave">${tr("Lưu & bật", "Save & turn on")}</button>
-          <p class="muted" style="font-size:12px;margin:0">
-            ${tr("Lấy khoá tại", "Get a key at")} <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a> ${tr("(cần nạp tiền, tính phí theo lượt dịch — mỗi câu ngắn chỉ vài phần nghìn đô-la).", "(prepaid credit, billed per translation — a short sentence costs a fraction of a cent).")}
-            ${tr("Khoá chỉ lưu trên thiết bị này, không có trong file sao lưu. Không dùng app trên máy người khác khi đã lưu khoá.", "The key is stored only on this device and is not in backups. Don't save your key on someone else's device.")}
-          </p>`}
+        : aiKeyHTML()}
       </div>
     </details>`;
 }
 function bindAiSettings(onChange) {
   $("#aiTone").onchange = e => { state.aiTone = e.target.value; save(); };
   $("#aiSituation").onchange = e => { state.aiSituation = e.target.value.trim(); save(); };
-  if ($("#aiSave")) $("#aiSave").onclick = async () => {
-    const k = $("#aiKey").value.trim();
-    if (!/^sk-ant-/.test(k)) { toast(tr("Khoá API thường bắt đầu bằng sk-ant-", "API keys usually start with sk-ant-")); return; }
-    setAiKey(k);
-    $("#aiSave").disabled = true; $("#aiSave").textContent = tr("Đang kiểm tra…", "Checking…");
-    try { await aiTranslate("Xin chào", "vi", "en"); toast(tr("Đã bật dịch bằng AI ✔", "AI translation is on ✔")); onChange(); }
-    catch (e) {
-      if (e.code === "auth") { setAiKey(""); toast(e.message); onChange(); }
-      else { toast(e.message + tr(" — khoá vẫn được lưu", " — the key is still saved")); onChange(); }
-    }
-  };
+  bindAiKey(onChange);
   if ($("#aiRemove")) $("#aiRemove").onclick = () => { setAiKey(""); toast(tr("Đã gỡ khoá API", "API key removed")); onChange(); };
   if ($("#aiTest")) $("#aiTest").onclick = async () => {
     $("#aiTest").disabled = true;
