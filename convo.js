@@ -90,6 +90,23 @@ function userSay(text, score) {
   scrollChat();
 }
 
+/* ---------- Chấm cấu trúc câu trả lời ---------- */
+function grammarNoteHTML(gi) {
+  return `<div class="g-box no"><div>✏️ <b>${tr("Sửa câu cho chuẩn", "Polish your sentence")}:</b> <span class="g-line">${gi.marked}</span></div>
+    <ul class="g-notes">${gi.notes.map(n => `<li>${esc(T2(n))}</li>`).join("")}</ul>
+    <div>✔ <b>${esc(gi.fixed)}</b></div></div>`;
+}
+function checkReply(text, sample, spoken) {
+  const gi = grammarIssues(text, { typed: !spoken });
+  const same = compareStruct(text, [sample]).ok;
+  const el = document.createElement("div");
+  el.className = "msg-note";
+  if (gi) el.innerHTML = `<div class="muted" style="text-align:right;margin-bottom:4px">${tr("Ý đúng rồi! Nhưng câu còn lỗi:", "Good meaning! But there's a mistake:")}</div>` + grammarNoteHTML(gi);
+  else if (same) el.innerHTML = `<div class="g-box ok">✔ ${tr("Đúng cấu trúc câu mẫu", "Matches the model sentence")}</div>`;
+  else return;
+  $("#chat").appendChild(el);
+}
+
 function scrollChat() {
   const last = $("#chat").lastElementChild;
   if (last) last.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -149,7 +166,8 @@ function answer(text, { spoken, pick }) {
   const m = pick != null ? { o: n.opts[pick], i: pick, sim: 1 } : matchAnswer(text);
   if (!m) {
     buzz();
-    $("#cvFb").innerHTML = `<div class="feedback no">🤔 ${tr("Mình chưa hiểu", "I didn't understand")} “${esc(text)}”. ${tr("Thử nói lại theo gợi ý nhé!", "Try again using a suggestion!")}</div>`;
+    const gi = grammarIssues(text, { typed: !spoken });
+    $("#cvFb").innerHTML = `<div class="feedback no">🤔 ${tr("Mình chưa hiểu", "I didn't understand")} “${esc(text)}”. ${tr("Thử nói lại theo gợi ý nhé!", "Try again using a suggestion!")}</div>` + (gi ? grammarNoteHTML(gi) : "");
     if (!cv.showSug) { cv.showSug = true; const fb = $("#cvFb").innerHTML; showReply(); $("#cvFb").innerHTML = fb; }
     return;
   }
@@ -157,6 +175,7 @@ function answer(text, { spoken, pick }) {
   const score = spoken ? Math.round(similarity(text, fillVars(o.say)) * 100) : null;
   // Câu tự do khác câu mẫu nhưng đúng ý → không chấm phát âm theo câu mẫu
   userSay(text, score != null && score >= 50 ? score : null);
+  if (pick == null) checkReply(text, fillVars(o.say), spoken);
   if (spoken && score >= 50) cv.scores.push(score);
   cv.turns++;
   if (o.set) Object.assign(cv.vars, o.set);

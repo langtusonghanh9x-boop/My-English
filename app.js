@@ -174,7 +174,7 @@ function topicSelect(onChange) {
 if (state.topic !== "all" && !topicNames().includes(state.topic)) state.topic = "all";
 
 /* ---------- Điều hướng ---------- */
-const views = { home, dict: dictView, pics: picView, convo: convoView, interp: interpView, cards, quiz, listen, speakView, words };
+const views = { home, dict: dictView, pics: picView, convo: convoView, tests: testsView, interp: interpView, cards, quiz, listen, speakView, words };
 const viewAlias = { speak: "speakView" };
 function go(name) {
   if (window.speechSynthesis) speechSynthesis.cancel();
@@ -182,6 +182,8 @@ function go(name) {
   stopRecognition();
   $("#view").className = "";
   pg = {}; // huỷ ván chơi hình ảnh đang dở
+  tst = null; // huỷ bài kiểm tra đang xem
+  document.body.classList.remove("printing");
   cv = null; // huỷ hội thoại đang dở
   document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("active", b.dataset.view === name));
   location.hash = name;
@@ -229,6 +231,7 @@ function home() {
     <h2>${tr("Chế độ luyện tập", "Practice modes")}</h2>
     <div class="modes">
       <button class="card mode" data-go="pics"><span class="ic">🖼️</span><b>${tr("Học qua hình", "Learn with pictures")}</b><span>${tr("Trò chơi cho bé đến người lớn", "Games for kids to adults")}</span></button>
+      <button class="card mode" data-go="tests"><span class="ic">📝</span><b>${tr("Kiểm tra", "Tests")}</b><span>${tr("Đề ngẫu nhiên theo cấp độ, có đáp án & giải thích, in được", "Random tests by level, with answers & explanations, printable")}</span></button>
       <button class="card mode" data-go="convo"><span class="ic">💬</span><b>${tr("Giao tiếp", "Conversation")}</b><span>${tr("Nói chuyện qua lại theo tình huống", "Talk back and forth in real situations")}</span></button>
       <button class="card mode" data-go="interp"><span class="ic">🔁</span><b>${tr("Phiên dịch", "Interpreter")}</b><span>${tr("Nói Việt ↔ Anh, app dịch và đọc to", "Speak VI ↔ EN, the app translates aloud")}</span></button>
       <button class="card mode" data-go="dict"><span class="ic">📖</span><b>${tr("Tra từ điển", "Dictionary")}</b><span>${tr("Tra mọi từ Anh ↔ Việt", "Look up any word EN ↔ VI")}</span></button>
@@ -617,7 +620,7 @@ function words() {
 
 /* ---------- Khởi động ---------- */
 const start = location.hash.slice(1);
-go(["home", "dict", "pics", "convo", "interp", "cards", "quiz", "listen", "speak", "words"].includes(start) ? start : "home");
+go(["home", "dict", "pics", "convo", "tests", "interp", "cards", "quiz", "listen", "speak", "words"].includes(start) ? start : "home");
 
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   navigator.serviceWorker.register("sw.js").catch(() => {});

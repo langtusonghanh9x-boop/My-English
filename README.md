@@ -44,3 +44,12 @@ Sửa `data.js` (mỗi từ: `[tiếng Anh, phiên âm, nghĩa, câu ví dụ]`)
 ## Ngôn ngữ giao diện
 
 Bấm nút **VI / EN** ở góc trang chủ (hoặc thanh bên trên máy tính) để đổi giao diện sang tiếng Việt hoặc tiếng Anh. Nội dung học (nghĩa tiếng Việt của từ, câu hội thoại) giữ nguyên.
+
+## Kiểm tra
+
+- 3 cấp độ (Bé, Thiếu nhi, Người lớn), chọn 10–30 câu. Mỗi đề được ghép ngẫu nhiên từ mẫu câu + bộ từ, không trùng câu trong đề và hạn chế lặp lại giữa các đề.
+- Dạng bài: chọn hình, nghe chọn hình, trắc nghiệm, điền dạng đúng, tìm lỗi sai, sắp xếp câu, viết lại câu.
+- Chấm theo cấu trúc câu: chỉ ra từ sai / thiếu / thừa / sai vị trí, giải thích vì sao và đưa câu đúng.
+- Nộp bài xong có điểm, kết quả theo kỹ năng, đáp án và giải thích cho từng câu (cả câu đúng lẫn sai).
+- In đề (kèm hoặc không kèm đáp án ở trang riêng) hoặc lưu PDF; đề được lưu lại theo mã đề.
+- “Tự kiểm tra câu của bạn” và bài Giao tiếp cũng tự phát hiện lỗi ngữ pháp thường gặp và gợi ý sửa.

@@ -20,7 +20,7 @@ const topicLabel = n => (uiLang === "en" ? TOPIC_EN[n] || n : n);
 
 const NAV_LABELS = {
   home: ["Trang chủ", "Home"], dict: ["Tra từ", "Dictionary"], pics: ["Hình ảnh", "Pictures"],
-  convo: ["Giao tiếp", "Talk"], interp: ["Phiên dịch", "Translate"], cards: ["Thẻ nhớ", "Flashcards"],
+  convo: ["Giao tiếp", "Talk"], tests: ["Kiểm tra", "Tests"], interp: ["Phiên dịch", "Translate"], cards: ["Thẻ nhớ", "Flashcards"],
   quiz: ["Trắc nghiệm", "Quiz"], listen: ["Nghe viết", "Dictation"], speak: ["Phát âm", "Pronounce"],
   words: ["Từ vựng", "Word list"]
 };
