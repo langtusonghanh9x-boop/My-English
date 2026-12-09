@@ -3,7 +3,10 @@
    App nói → bạn trả lời bằng giọng nói / gõ / chọn gợi ý → app hiểu và đáp lại
    ========================================================= */
 
-const CV_LEVEL = { 1: "🧒 Dễ", 2: "👦 Vừa", 3: "🧑 Khó" };
+const CV_LEVEL = { 1: ["🧒 Dễ", "🧒 Easy"], 2: ["👦 Vừa", "👦 Medium"], 3: ["🧑 Khó", "🧑 Hard"] };
+const cvLevel = l => tr(CV_LEVEL[l][0], CV_LEVEL[l][1]);
+const cvTitle = c => (uiLang === "en" && c.titleEn) || c.title;
+const cvDesc = c => (uiLang === "en" && c.descEn) || c.desc;
 let cv = null; // cuộc hội thoại đang diễn ra
 
 function convoView() {
@@ -11,16 +14,16 @@ function convoView() {
   const groups = [1, 2, 3].map(l => ({ l, list: CONVOS.filter(c => c.level === l) }));
   const done = state.convosDone || {};
   render(`
-    <h1>Giao tiếp</h1>
-    <p class="sub">Trò chuyện qua lại với nhân vật trong các tình huống thật. Bạn trả lời bằng <b>giọng nói</b>, <b>gõ phím</b> hoặc <b>chọn gợi ý</b>.</p>
-    ${Recognition ? "" : `<div class="feedback no" style="margin-bottom:12px">Trình duyệt này chưa nghe được giọng nói — bạn vẫn có thể gõ hoặc chọn gợi ý. Dùng Chrome/Edge hoặc Safari mới để nói.</div>`}
+    <h1>${tr("Giao tiếp", "Conversation")}</h1>
+    <p class="sub">${tr("Trò chuyện qua lại với nhân vật trong các tình huống thật. Bạn trả lời bằng <b>giọng nói</b>, <b>gõ phím</b> hoặc <b>chọn gợi ý</b>.", "Chat back and forth with characters in real situations. Answer by <b>speaking</b>, <b>typing</b> or <b>picking a suggestion</b>.")}</p>
+    ${Recognition ? "" : `<div class="feedback no" style="margin-bottom:12px">${tr("Trình duyệt này chưa nghe được giọng nói — bạn vẫn có thể gõ hoặc chọn gợi ý. Dùng Chrome/Edge hoặc Safari mới để nói.", "This browser can't hear your voice — you can still type or pick suggestions. Use Chrome/Edge or a recent Safari to speak.")}</div>`}
     ${groups.map(g => `
-      <h2>${CV_LEVEL[g.l]}</h2>
+      <h2>${cvLevel(g.l)}</h2>
       <div class="word-list">
         ${g.list.map(c => `
           <button class="card word-item cv-item" data-cv="${c.id}">
             <span class="cv-icon">${c.icon}</span>
-            <div class="grow" style="text-align:left"><div class="en">${esc(c.title)}</div><div class="vi">${esc(c.desc)}</div></div>
+            <div class="grow" style="text-align:left"><div class="en">${esc(cvTitle(c))}</div><div class="vi">${esc(cvDesc(c))}</div></div>
             ${done[c.id] ? `<span class="cv-done">✔ ${done[c.id]}</span>` : `<span class="muted">›</span>`}
           </button>`).join("")}
       </div>`).join("")}
@@ -33,10 +36,10 @@ function startConvo(id) {
   cv = { c, node: "start", vars: { ...(c.vars || {}) }, turns: 0, scores: [], showSug: c.level < 3 };
   render(`
     <div class="row" style="justify-content:space-between;margin-bottom:8px">
-      <button class="btn icon" id="cvBack">← Tình huống</button>
-      <span class="muted">${CV_LEVEL[c.level]}</span>
+      <button class="btn icon" id="cvBack">← ${tr("Tình huống", "Situations")}</button>
+      <span class="muted">${cvLevel(c.level)}</span>
     </div>
-    <h1 style="font-size:20px">${c.icon} ${esc(c.title)}</h1>
+    <h1 style="font-size:20px">${c.icon} ${esc(cvTitle(c))}</h1>
     <div class="chat" id="chat"></div>
     <div id="reply"></div>
   `);
@@ -67,7 +70,7 @@ function botSay(nodeId) {
       <div>${esc(text)}</div>
       <div class="tr" hidden>${esc(vi)}</div>
       <div class="msg-tools">
-        <button data-act="say">🔊</button><button data-act="slow">🐢</button><button data-act="tr">Dịch</button>
+        <button data-act="say">🔊</button><button data-act="slow">🐢</button><button data-act="tr">${tr("Dịch", "Vietnamese")}</button>
       </div>`;
     el.querySelector('[data-act="say"]').onclick = () => speak(text, 0.9);
     el.querySelector('[data-act="slow"]').onclick = () => speak(text, 0.6);
@@ -97,18 +100,18 @@ function showReply() {
   $("#reply").innerHTML = `
     <div class="card reply-box">
       <div class="sugs" ${cv.showSug ? "" : "hidden"}>
-        <div class="muted" style="font-size:13px;margin-bottom:6px">Gợi ý — chạm 🔊 để nghe mẫu, chạm câu để chọn:</div>
+        <div class="muted" style="font-size:13px;margin-bottom:6px">${tr("Gợi ý — chạm 🔊 để nghe mẫu, chạm câu để chọn:", "Suggestions — tap 🔊 to hear, tap a sentence to choose it:")}</div>
         ${n.opts.map((o, i) => `
           <div class="sug">
-            <button class="btn icon" data-sugsay="${i}" aria-label="Nghe mẫu">🔊</button>
+            <button class="btn icon" data-sugsay="${i}" aria-label="${tr("Nghe mẫu", "Listen")}">🔊</button>
             <button class="sug-text" data-sug="${i}">${esc(fillVars(o.say))}<small>${esc(fillVars(o.vi || ""))}</small></button>
           </div>`).join("")}
       </div>
-      ${cv.showSug ? "" : `<button class="btn icon" id="showSug" style="margin-bottom:10px">💡 Xem gợi ý</button>`}
+      ${cv.showSug ? "" : `<button class="btn icon" id="showSug" style="margin-bottom:10px">💡 ${tr("Xem gợi ý", "Show suggestions")}</button>`}
       <div class="row" style="flex-wrap:nowrap">
-        ${Recognition ? `<button class="btn primary mic" id="cvMic">🎤 Nói</button>` : ""}
-        <input type="text" id="cvText" placeholder="Hoặc gõ câu trả lời…" autocomplete="off" autocapitalize="sentences" style="flex:1;width:auto;min-width:0" enterkeyhint="send">
-        <button class="btn" id="cvSend" aria-label="Gửi">➤</button>
+        ${Recognition ? `<button class="btn primary mic" id="cvMic">🎤 ${tr("Nói", "Speak")}</button>` : ""}
+        <input type="text" id="cvText" placeholder="${tr("Hoặc gõ câu trả lời…", "Or type your answer…")}" autocomplete="off" autocapitalize="sentences" style="flex:1;width:auto;min-width:0" enterkeyhint="send">
+        <button class="btn" id="cvSend" aria-label="${tr("Gửi", "Send")}">➤</button>
       </div>
       <div id="cvFb"></div>
     </div>`;
@@ -146,7 +149,7 @@ function answer(text, { spoken, pick }) {
   const m = pick != null ? { o: n.opts[pick], i: pick, sim: 1 } : matchAnswer(text);
   if (!m) {
     buzz();
-    $("#cvFb").innerHTML = `<div class="feedback no">🤔 Mình chưa hiểu “${esc(text)}”. Thử nói lại theo gợi ý nhé!</div>`;
+    $("#cvFb").innerHTML = `<div class="feedback no">🤔 ${tr("Mình chưa hiểu", "I didn't understand")} “${esc(text)}”. ${tr("Thử nói lại theo gợi ý nhé!", "Try again using a suggestion!")}</div>`;
     if (!cv.showSug) { cv.showSug = true; const fb = $("#cvFb").innerHTML; showReply(); $("#cvFb").innerHTML = fb; }
     return;
   }
@@ -167,13 +170,13 @@ function answer(text, { spoken, pick }) {
 
 function listenAnswer() {
   const mic = $("#cvMic");
-  if (rec) { stopRecognition(); mic.classList.remove("listening"); mic.textContent = "🎤 Nói"; return; }
+  if (rec) { stopRecognition(); mic.classList.remove("listening"); mic.textContent = "🎤 " + tr("Nói", "Speak"); return; }
   if (window.speechSynthesis) speechSynthesis.cancel();
   rec = new Recognition();
   rec.lang = "en-US";
   rec.interimResults = false;
   rec.maxAlternatives = 5;
-  mic.classList.add("listening"); mic.textContent = "⏺ Đang nghe…";
+  mic.classList.add("listening"); mic.textContent = "⏺ " + tr("Đang nghe…", "Listening…");
   rec.onresult = e => {
     const alts = Array.from(e.results[0]).map(a => a.transcript);
     // Chọn cách nghe nào khớp với một câu trả lời hợp lệ
@@ -181,10 +184,9 @@ function listenAnswer() {
     answer(ok, { spoken: true });
   };
   rec.onerror = e => {
-    const msg = { "not-allowed": "Bạn cần cho phép dùng micro", "no-speech": "Không nghe thấy gì, thử lại nhé", "network": "Cần kết nối mạng để nhận diện giọng nói" }[e.error];
-    if (e.error !== "aborted") toast(msg || "Lỗi micro: " + e.error);
+    if (e.error !== "aborted") toast(micError(e.error));
   };
-  rec.onend = () => { rec = null; const b = $("#cvMic"); if (b) { b.classList.remove("listening"); b.textContent = "🎤 Nói"; } };
+  rec.onend = () => { rec = null; const b = $("#cvMic"); if (b) { b.classList.remove("listening"); b.textContent = "🎤 " + tr("Nói", "Speak"); } };
   rec.start();
 }
 
@@ -197,11 +199,11 @@ function showSummary() {
   $("#reply").innerHTML = `
     <div class="card" style="text-align:center;margin-top:12px">
       <div style="font-size:56px">🎉</div>
-      <h2 style="margin-top:0">Hoàn thành hội thoại!</h2>
-      <p>${cv.turns} lượt trả lời · +${cv.turns} ⭐${avg != null ? ` · Phát âm trung bình: <b>${avg}</b>/100` : ""}</p>
+      <h2 style="margin-top:0">${tr("Hoàn thành hội thoại!", "Conversation complete!")}</h2>
+      <p>${cv.turns} ${tr("lượt trả lời", "replies")} · +${cv.turns} ⭐${avg != null ? ` · ${tr("Phát âm trung bình", "Average pronunciation")}: <b>${avg}</b>/100` : ""}</p>
       <div class="row" style="justify-content:center">
-        <button class="btn" id="cvOther">Tình huống khác</button>
-        <button class="btn primary" id="cvAgain">Luyện lại</button>
+        <button class="btn" id="cvOther">${tr("Tình huống khác", "Other situations")}</button>
+        <button class="btn primary" id="cvAgain">${tr("Luyện lại", "Practice again")}</button>
       </div>
     </div>`;
   $("#cvAgain").onclick = () => startConvo(id);

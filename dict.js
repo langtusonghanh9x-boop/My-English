@@ -11,7 +11,7 @@ const POS_VI = {
   article: "mạo từ", determiner: "từ hạn định", "auxiliary verb": "trợ động từ",
   prefix: "tiền tố", suffix: "hậu tố", numeral: "số từ"
 };
-const posVi = p => POS_VI[(p || "").toLowerCase()] || p;
+const posVi = p => (uiLang === "en" ? p : POS_VI[(p || "").toLowerCase()] || p);
 const lookupCache = new Map();
 let dictQuery = "", dictSugTimer = null;
 
@@ -61,13 +61,13 @@ function addHistory(q) {
 
 function dictView() {
   render(`
-    <h1>Tra từ điển</h1>
-    <p class="sub">Tra mọi từ Anh → Việt hoặc gõ tiếng Việt để tìm từ tiếng Anh.</p>
+    <h1>${tr("Tra từ điển", "Dictionary")}</h1>
+    <p class="sub">${tr("Tra mọi từ Anh → Việt hoặc gõ tiếng Việt để tìm từ tiếng Anh.", "Look up any English word, or type Vietnamese to find the English word.")}</p>
     <form id="dictForm" class="row" autocomplete="off">
-      <input type="text" id="dictInput" list="dictSug" placeholder="Nhập từ, ví dụ: beautiful, con mèo..." value="${esc(dictQuery)}"
+      <input type="text" id="dictInput" list="dictSug" placeholder="${tr("Nhập từ, ví dụ: beautiful, con mèo...", "Type a word, e.g. beautiful, con mèo...")}" value="${esc(dictQuery)}"
              autocapitalize="off" spellcheck="false" style="flex:1;width:auto" enterkeyhint="search">
       <datalist id="dictSug"></datalist>
-      <button class="btn primary" type="submit">Tra</button>
+      <button class="btn primary" type="submit">${tr("Tra", "Search")}</button>
     </form>
     <div id="dictOut" style="margin-top:16px"></div>
   `);
@@ -91,9 +91,9 @@ function dictView() {
 function showHistory() {
   const h = state.history || [];
   $("#dictOut").innerHTML = h.length ? `
-    <div class="row" style="justify-content:space-between"><b>Đã tra gần đây</b><button class="btn icon" id="clearHist">Xoá</button></div>
+    <div class="row" style="justify-content:space-between"><b>${tr("Đã tra gần đây", "Recent searches")}</b><button class="btn icon" id="clearHist">${tr("Xoá", "Clear")}</button></div>
     <div class="chips" style="flex-wrap:wrap;margin-top:10px">${h.map(w => `<button class="chip" data-q="${esc(w)}">${esc(w)}</button>`).join("")}</div>`
-    : `<div class="card empty"><div class="ic">📖</div><p class="muted">Gõ một từ bất kỳ để xem nghĩa, phiên âm, cách đọc và ví dụ.</p></div>`;
+    : `<div class="card empty"><div class="ic">📖</div><p class="muted">${tr("Gõ một từ bất kỳ để xem nghĩa, phiên âm, cách đọc và ví dụ.", "Type any word to see its meaning, IPA, pronunciation and examples.")}</p></div>`;
   bindQueryLinks();
   if ($("#clearHist")) $("#clearHist").onclick = () => { state.history = []; save(); showHistory(); };
 }
@@ -113,11 +113,11 @@ async function doLookup(q) {
   const out = $("#dictOut");
   if (!navigator.onLine) {
     const local = allWords().filter(w => w.en.toLowerCase().includes(q.toLowerCase()) || w.vi.toLowerCase().includes(q.toLowerCase()));
-    out.innerHTML = `<div class="feedback no">Bạn đang offline — chỉ tìm được trong bộ từ đã có.</div>` +
+    out.innerHTML = `<div class="feedback no">${tr("Bạn đang offline — chỉ tìm được trong bộ từ đã có.", "You are offline — searching saved words only.")}</div>` +
       (local.length ? local.slice(0, 10).map(w => `<div class="card word-item" style="margin-top:8px"><div class="grow"><div class="en">${esc(w.en)}</div><div class="vi">${esc(w.vi)}</div></div></div>`).join("") : "");
     return;
   }
-  out.innerHTML = `<div class="card empty muted">Đang tra “${esc(q)}”…</div>`;
+  out.innerHTML = `<div class="card empty muted">${tr("Đang tra", "Looking up")} “${esc(q)}”…</div>`;
   try {
     const res = await lookup(q);
     if (dictQuery !== q) return; // người dùng đã tra từ khác
@@ -125,7 +125,7 @@ async function doLookup(q) {
     out.innerHTML = res.dir === "vi" ? renderViEn(res) : renderEnVi(res);
     bindResult(res);
   } catch (e) {
-    out.innerHTML = `<div class="feedback no">Không tra được lúc này. Kiểm tra kết nối mạng rồi thử lại.</div>`;
+    out.innerHTML = `<div class="feedback no">${tr("Không tra được lúc này. Kiểm tra kết nối mạng rồi thử lại.", "Couldn't look that up. Check your connection and try again.")}</div>`;
   }
 }
 
@@ -134,12 +134,12 @@ function renderViEn(res) {
   res.groups.forEach(g => g.entries.forEach(e => words.push({ en: e[0], pos: g.pos, back: e[1] || [] })));
   return `
     <div class="card">
-      <div class="muted">Tiếng Việt</div>
+      <div class="muted">${tr("Tiếng Việt", "Vietnamese")}</div>
       <div class="q-word" style="text-align:left">${esc(res.query)}</div>
       <div class="row"><span class="mean" style="font-size:22px;font-weight:700;color:var(--primary)">${esc(res.text)}</span>
         <button class="btn icon" data-say="${esc(res.text)}">🔊</button></div>
     </div>
-    ${words.length ? `<h2>Các từ tiếng Anh tương ứng</h2><div class="word-list">${words.slice(0, 15).map(w => `
+    ${words.length ? `<h2>${tr("Các từ tiếng Anh tương ứng", "Matching English words")}</h2><div class="word-list">${words.slice(0, 15).map(w => `
       <button class="card word-item" data-q="${esc(w.en)}" style="text-align:left;cursor:pointer">
         <div class="grow"><div class="en">${esc(w.en)} <span class="muted" style="font-weight:400;font-size:13px">${esc(posVi(w.pos))}</span></div>
         <div class="vi">${esc(w.back.slice(0, 4).join(", "))}</div></div><span class="muted">›</span>
@@ -153,7 +153,7 @@ function renderEnVi(res) {
   const audioList = [];
   (res.entries || []).forEach(en => en.phonetics.forEach(p => {
     if (!p.audio || audioList.some(a => a.url === p.audio)) return;
-    const accent = /-uk\.mp3$/.test(p.audio) ? "Anh-Anh" : /-us\.mp3$/.test(p.audio) ? "Anh-Mỹ" : /-au\.mp3$/.test(p.audio) ? "Anh-Úc" : "Bản ghi";
+    const accent = /-uk\.mp3$/.test(p.audio) ? tr("Anh-Anh", "UK") : /-us\.mp3$/.test(p.audio) ? tr("Anh-Mỹ", "US") : /-au\.mp3$/.test(p.audio) ? tr("Anh-Úc", "AU") : tr("Bản ghi", "Audio");
     audioList.push({ url: p.audio, accent, text: p.text });
   }));
 
@@ -178,39 +178,39 @@ function renderEnVi(res) {
           <div class="q-word" style="text-align:left;margin:0">${esc(word)}</div>
           <div class="ipa">${esc(phon)}</div>
         </div>
-        <button class="btn ${exists ? "" : "good"}" id="addWord" ${exists ? "disabled" : ""}>${exists ? "✔ Đã có trong bộ từ" : "＋ Thêm vào bộ học"}</button>
+        <button class="btn ${exists ? "" : "good"}" id="addWord" ${exists ? "disabled" : ""}>${exists ? "✔ " + tr("Đã có trong bộ từ", "Already in your list") : "＋ " + tr("Thêm vào bộ học", "Add to my words")}</button>
       </div>
       <div class="row" style="margin:12px 0">
         ${audioList.map((a, i) => `<button class="btn icon" data-audio="${i}">🔊 ${a.accent}</button>`).join("")}
-        <button class="btn icon" data-say="${esc(word)}">🔊 Giọng máy</button>
-        <button class="btn icon" data-sayslow="${esc(word)}">🐢 Chậm</button>
+        <button class="btn icon" data-say="${esc(word)}">🔊 ${tr("Giọng máy", "Device voice")}</button>
+        <button class="btn icon" data-sayslow="${esc(word)}">🐢 ${tr("Chậm", "Slow")}</button>
       </div>
       <div style="font-size:22px;font-weight:700;color:var(--primary)">${esc(res.text)}</div>
-      <button class="btn icon" id="dictPhotos" style="margin-top:12px">📷 Xem ảnh minh họa</button>
+      <button class="btn icon" id="dictPhotos" style="margin-top:12px">📷 ${tr("Xem ảnh minh họa", "Show photos")}</button>
       <div id="dictPhotoBox"></div>
     </div>
 
-    ${res.groups.length ? `<h2>Nghĩa tiếng Việt</h2>
+    ${res.groups.length ? `<h2>${tr("Nghĩa tiếng Việt", "Vietnamese meanings")}</h2>
       <div class="card">${res.groups.map(g => `
         <div style="margin-bottom:10px"><b>${esc(posVi(g.pos))}</b>
           <div class="muted">${esc(g.terms.slice(0, 12).join(", "))}</div></div>`).join("")}
       </div>` : ""}
 
-    ${Object.keys(meanings).length ? `<h2>Định nghĩa & ví dụ</h2>
+    ${Object.keys(meanings).length ? `<h2>${tr("Định nghĩa & ví dụ", "Definitions & examples")}</h2>
       ${Object.entries(meanings).map(([pos, m], gi) => `
         <div class="card" style="margin-bottom:10px">
-          <b>${esc(pos)}</b> <span class="muted">(${esc(posVi(pos))})</span>
+          <b>${esc(pos)}</b>${uiLang === "en" ? "" : ` <span class="muted">(${esc(posVi(pos))})</span>`}
           <ol style="margin:8px 0 0;padding-left:22px">
             ${m.defs.slice(0, 4).map((d, di) => `<li style="margin-bottom:8px">
               ${esc(d.definition)}
-              <button class="btn icon" data-trdef="${gi}-${di}" style="min-height:28px;padding:2px 8px;font-size:12px">Dịch</button>
+              <button class="btn icon" data-trdef="${gi}-${di}" style="min-height:28px;padding:2px 8px;font-size:12px">${tr("Dịch", "Translate")}</button>
               <div class="muted" id="trdef-${gi}-${di}" style="font-size:14px"></div>
               ${d.example ? `<div class="ex" style="font-style:italic;color:var(--muted)">“${esc(d.example)}” <button class="btn icon" data-say="${esc(d.example)}" style="min-height:28px;padding:2px 8px">🔊</button></div>` : ""}
             </li>`).join("")}
           </ol>
-          ${m.syn.size ? `<div style="margin-top:6px"><span class="muted">Đồng nghĩa:</span><div class="chips" style="flex-wrap:wrap;margin:6px 0 0">${linkList([...m.syn])}</div></div>` : ""}
-          ${m.ant.size ? `<div style="margin-top:6px"><span class="muted">Trái nghĩa:</span><div class="chips" style="flex-wrap:wrap;margin:6px 0 0">${linkList([...m.ant])}</div></div>` : ""}
-        </div>`).join("")}` : (res.entries ? "" : `<p class="muted">Không có định nghĩa tiếng Anh chi tiết cho mục này.</p>`)}
+          ${m.syn.size ? `<div style="margin-top:6px"><span class="muted">${tr("Đồng nghĩa", "Synonyms")}:</span><div class="chips" style="flex-wrap:wrap;margin:6px 0 0">${linkList([...m.syn])}</div></div>` : ""}
+          ${m.ant.size ? `<div style="margin-top:6px"><span class="muted">${tr("Trái nghĩa", "Antonyms")}:</span><div class="chips" style="flex-wrap:wrap;margin:6px 0 0">${linkList([...m.ant])}</div></div>` : ""}
+        </div>`).join("")}` : (res.entries ? "" : `<p class="muted">${tr("Không có định nghĩa tiếng Anh chi tiết cho mục này.", "No detailed English definition for this entry.")}</p>`)}
   `;
 }
 
@@ -223,7 +223,7 @@ function bindResult(res) {
   const audioList = [];
   (res.entries || []).forEach(en => en.phonetics.forEach(p => { if (p.audio && !audioList.includes(p.audio)) audioList.push(p.audio); }));
   document.querySelectorAll("#dictOut [data-audio]").forEach(b => b.onclick = () => {
-    new Audio(audioList[+b.dataset.audio]).play().catch(() => toast("Không phát được audio"));
+    new Audio(audioList[+b.dataset.audio]).play().catch(() => toast(tr("Không phát được audio", "Could not play audio")));
   });
 
   const defs = [];
@@ -241,21 +241,21 @@ function bindResult(res) {
     const box = $(`#trdef-${gi}-${di}`);
     // Có AI: dịch sát nghĩa theo ngữ cảnh từ đang tra; không có: Google Dịch
     if (aiEnabled()) {
-      box.textContent = "✨ AI đang dịch…";
+      box.textContent = "✨ " + tr("AI đang dịch…", "AI is translating…");
       try {
         const opt = { situation: `An English dictionary entry for the word "${word}". Translate so a Vietnamese learner understands this exact sense of the word.`, tone: "natural" };
         const def = await aiTranslate(d.definition, "en", "vi", opt);
         const ex = d.example ? await aiTranslate(d.example, "en", "vi", opt) : "";
-        box.textContent = "→ " + def + (ex ? " · Ví dụ: " + ex : "") + "  ✨";
+        box.textContent = "→ " + def + (ex ? ` · ${tr("Ví dụ", "Example")}: ` + ex : "") + "  ✨";
         b.remove();
         return;
-      } catch (e) { toast(e.message + " — dùng Google Dịch"); }
+      } catch (e) { toast(e.message + tr(" — dùng Google Dịch", " — using Google Translate")); }
     }
     try {
       const t = await gtx(d.definition + (d.example ? "\n" + d.example : ""), "en", "vi");
-      box.textContent = "→ " + t.text.replace("\n", " · Ví dụ: ");
+      box.textContent = "→ " + t.text.replace("\n", ` · ${tr("Ví dụ", "Example")}: `);
       b.remove();
-    } catch (e) { b.disabled = false; box.textContent = ""; toast("Không dịch được"); }
+    } catch (e) { b.disabled = false; box.textContent = ""; toast(tr("Không dịch được", "Could not translate")); }
   });
 
   let photo = null;
@@ -276,7 +276,7 @@ function bindResult(res) {
     // Nếu đã xem ảnh thì lưu kèm ảnh đầu tiên → từ xuất hiện trong "Học qua hình"
     state.custom.push(photo ? { en: word, vi, ex, ipa, img: photo } : { en: word, vi, ex, ipa });
     save();
-    add.disabled = true; add.classList.remove("good"); add.textContent = "✔ Đã thêm vào bộ học";
-    toast(`Đã thêm “${word}” — học trong Thẻ nhớ › Của tôi`);
+    add.disabled = true; add.classList.remove("good"); add.textContent = "✔ " + tr("Đã thêm vào bộ học", "Added to my words");
+    toast(tr(`Đã thêm “${word}” — học trong Thẻ nhớ › Của tôi`, `Added “${word}” — study it in Flashcards › My words`));
   };
 }

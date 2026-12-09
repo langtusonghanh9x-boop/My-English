@@ -347,3 +347,10 @@ input[type=text]:focus, select:focus { outline: 2px solid var(--primary); outlin
 .ai-chip.on { background: var(--good-soft); color: var(--good); }
 .via-ai { font-size: 11px; font-weight: 700; color: #a855f7; background: rgba(168,85,247,.12); padding: 1px 7px; border-radius: 99px; vertical-align: middle; }
 .ai-box label { display: grid; gap: 4px; }
+
+/* ---------- Chuyển ngôn ngữ ---------- */
+.lang-switch { display: inline-flex; border: 1px solid var(--line); border-radius: 99px; overflow: hidden; background: var(--card); flex: none; }
+.lang-switch button { border: 0; background: none; padding: 6px 12px; font-weight: 700; font-size: 13px; cursor: pointer; color: var(--muted); }
+html[lang="vi"] .lang-switch [data-lang="vi"], html[lang="en"] .lang-switch [data-lang="en"] { background: var(--primary); color: #fff; }
+.nav .nav-lang { display: none; }
+@media (min-width: 900px) { .nav .nav-lang { display: block; padding: 0 10px 14px; } }

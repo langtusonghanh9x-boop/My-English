@@ -3,18 +3,19 @@
    ========================================================= */
 
 const LV = {
-  1: { name: "Bé", age: "3–7 tuổi", icon: "🧒", opts: 3, pairs: 3, desc: "Hình to, chỉ cần nghe và chạm. Không cần biết đọc." },
-  2: { name: "Thiếu nhi", age: "8–12 tuổi", icon: "👦", opts: 4, pairs: 6, desc: "Thêm chữ, phiên âm, trò xếp chữ." },
-  3: { name: "Người lớn", age: "13 tuổi trở lên", icon: "🧑", opts: 4, pairs: 8, desc: "Đủ chủ đề, xem ảnh thật, thử thách khó hơn." }
+  1: { name: ["Bé", "Little kids"], age: ["3–7 tuổi", "ages 3–7"], icon: "🧒", opts: 3, pairs: 3, desc: ["Hình to, chỉ cần nghe và chạm. Không cần biết đọc.", "Big pictures — just listen and tap. No reading needed."] },
+  2: { name: ["Thiếu nhi", "Kids"], age: ["8–12 tuổi", "ages 8–12"], icon: "👦", opts: 4, pairs: 6, desc: ["Thêm chữ, phiên âm, trò xếp chữ.", "Adds words, IPA and a spelling game."] },
+  3: { name: ["Người lớn", "Teens & adults"], age: ["13 tuổi trở lên", "13 and up"], icon: "🧑", opts: 4, pairs: 8, desc: ["Đủ chủ đề, xem ảnh thật, thử thách khó hơn.", "All topics, real photos, harder challenges."] }
 };
 const GAMES = [
-  { id: "learn", icon: "👀", name: "Xem & học", desc: "Xem hình, nghe đọc từ", min: 1 },
-  { id: "listen", icon: "👂", name: "Nghe & chọn hình", desc: "Nghe từ, chạm vào hình đúng", min: 1 },
-  { id: "memory", icon: "🧩", name: "Lật hình ghép cặp", desc: "Tìm các cặp giống nhau", min: 1 },
-  { id: "what", icon: "❓", name: "Hình này là gì?", desc: "Chọn từ đúng với hình", min: 2 },
-  { id: "spell", icon: "🔤", name: "Xếp chữ", desc: "Ghép chữ cái thành từ", min: 2 }
+  { id: "learn", icon: "👀", name: ["Xem & học", "Look & learn"], desc: ["Xem hình, nghe đọc từ", "See pictures, hear the words"], min: 1 },
+  { id: "listen", icon: "👂", name: ["Nghe & chọn hình", "Listen & tap"], desc: ["Nghe từ, chạm vào hình đúng", "Hear a word, tap the right picture"], min: 1 },
+  { id: "memory", icon: "🧩", name: ["Lật hình ghép cặp", "Memory match"], desc: ["Tìm các cặp giống nhau", "Find the matching pairs"], min: 1 },
+  { id: "what", icon: "❓", name: ["Hình này là gì?", "What is it?"], desc: ["Chọn từ đúng với hình", "Pick the word for the picture"], min: 2 },
+  { id: "spell", icon: "🔤", name: ["Xếp chữ", "Spelling"], desc: ["Ghép chữ cái thành từ", "Build the word from letters"], min: 2 }
 ];
 const PRAISE = ["Great job!", "Excellent!", "Well done!", "Awesome!", "Super!", "Perfect!"];
+const T = pair => tr(pair[0], pair[1]); // chọn chữ theo ngôn ngữ giao diện
 let pg = {}; // trạng thái trò chơi hiện tại
 // Hẹn giờ chỉ chạy nếu người chơi vẫn đang ở đúng ván đó (không đổi trò / chuyển tab)
 function later(fn, ms) { const g = pg; setTimeout(() => { if (pg === g) fn(); }, ms); }
@@ -80,21 +81,21 @@ function picView() {
   const myCount = state.level >= 2 ? state.custom.filter(w => w.img).length : 0;
   render(`
     <div class="row" style="justify-content:space-between">
-      <h1>Học qua hình ảnh</h1>
+      <h1>${tr("Học qua hình ảnh", "Learn with pictures")}</h1>
       <span class="stars">⭐ <b class="star-count">${state.stars || 0}</b></span>
     </div>
-    <p class="sub">Cấp độ: <b>${lv.icon} ${lv.name}</b> (${lv.age}) · <a href="#" id="chgLv">Đổi cấp độ</a></p>
+    <p class="sub">${tr("Cấp độ", "Level")}: <b>${lv.icon} ${T(lv.name)}</b> (${T(lv.age)}) · <a href="#" id="chgLv">${tr("Đổi cấp độ", "Change level")}</a></p>
 
-    <h2>Chọn chủ đề</h2>
+    <h2>${tr("Chọn chủ đề", "Choose a topic")}</h2>
     <div class="topic-grid">
-      <button class="card topic ${state.picTopic === "all" ? "active" : ""}" data-topic="all"><span>🌟</span><b>Tất cả</b></button>
-      ${topics.map(t => `<button class="card topic ${state.picTopic === t.name ? "active" : ""}" data-topic="${esc(t.name)}"><span>${t.icon}</span><b>${esc(t.name)}</b><small>${t.words.length} từ</small></button>`).join("")}
-      ${myCount ? `<button class="card topic ${state.picTopic === "Của tôi" ? "active" : ""}" data-topic="Của tôi"><span>📌</span><b>Của tôi</b><small>${myCount} từ</small></button>` : ""}
+      <button class="card topic ${state.picTopic === "all" ? "active" : ""}" data-topic="all"><span>🌟</span><b>${tr("Tất cả", "All")}</b></button>
+      ${topics.map(t => `<button class="card topic ${state.picTopic === t.name ? "active" : ""}" data-topic="${esc(t.name)}"><span>${t.icon}</span><b>${esc(topicLabel(t.name))}</b><small>${t.words.length} ${tr("từ", "words")}</small></button>`).join("")}
+      ${myCount ? `<button class="card topic ${state.picTopic === "Của tôi" ? "active" : ""}" data-topic="Của tôi"><span>📌</span><b>${topicLabel("Của tôi")}</b><small>${myCount} ${tr("từ", "words")}</small></button>` : ""}
     </div>
 
-    <h2>Chọn trò chơi</h2>
+    <h2>${tr("Chọn trò chơi", "Choose a game")}</h2>
     <div class="modes">
-      ${GAMES.filter(g => g.min <= state.level).map(g => `<button class="card mode" data-game="${g.id}"><span class="ic">${g.icon}</span><b>${g.name}</b><span>${g.desc}</span></button>`).join("")}
+      ${GAMES.filter(g => g.min <= state.level).map(g => `<button class="card mode" data-game="${g.id}"><span class="ic">${g.icon}</span><b>${T(g.name)}</b><span>${T(g.desc)}</span></button>`).join("")}
     </div>
   `);
   $("#chgLv").onclick = e => { e.preventDefault(); pickLevel(); };
@@ -105,14 +106,14 @@ function picView() {
 function pickLevel() {
   $("#view").classList.remove("kid");
   render(`
-    <h1>Ai đang học?</h1>
-    <p class="sub">Chọn cấp độ phù hợp — có thể đổi bất cứ lúc nào.</p>
+    <h1>${tr("Ai đang học?", "Who is learning?")}</h1>
+    <p class="sub">${tr("Chọn cấp độ phù hợp — có thể đổi bất cứ lúc nào.", "Choose a level — you can change it any time.")}</p>
     <div class="level-grid">
       ${Object.entries(LV).map(([k, v]) => `
         <button class="card level-card ${state.level == k ? "active" : ""}" data-lv="${k}">
           <span class="lv-icon">${v.icon}</span>
-          <b>${v.name}</b><span class="muted">${v.age}</span>
-          <small>${v.desc}</small>
+          <b>${T(v.name)}</b><span class="muted">${T(v.age)}</span>
+          <small>${T(v.desc)}</small>
         </button>`).join("")}
     </div>`);
   document.querySelectorAll("[data-lv]").forEach(b => b.onclick = () => {
@@ -121,14 +122,14 @@ function pickLevel() {
 }
 
 function startGame(id) {
-  if (picPool().length < 4) { toast("Chủ đề này chưa đủ từ, hãy chọn chủ đề khác"); return; }
+  if (picPool().length < 4) { toast(tr("Chủ đề này chưa đủ từ, hãy chọn chủ đề khác", "Not enough words in this topic — pick another one")); return; }
   ({ learn: gLearn, listen: gListen, memory: gMemory, what: gWhat, spell: gSpell })[id]();
 }
 
 function gameHeader(title, progress) {
   return `
     <div class="row" style="justify-content:space-between;margin-bottom:12px">
-      <button class="btn icon" id="backPic">← Quay lại</button>
+      <button class="btn icon" id="backPic">← ${tr("Quay lại", "Back")}</button>
       <span class="stars">⭐ <b class="star-count">${state.stars || 0}</b></span>
     </div>
     <div class="row" style="justify-content:space-between"><h1 style="font-size:20px">${title}</h1><span class="muted">${progress || ""}</span></div>`;
@@ -140,11 +141,11 @@ function finish(score, total, again) {
   render(`
     <div class="card" style="text-align:center;margin-top:20px">
       <div class="celebrate">${pct >= 0.8 ? "🏆" : pct >= 0.5 ? "🎉" : "💪"}</div>
-      <h1>${pct >= 0.8 ? "Tuyệt vời!" : pct >= 0.5 ? "Giỏi lắm!" : "Cố lên nhé!"}</h1>
-      <p style="font-size:20px">Bạn nhận được <b>${score} ⭐</b>${total ? ` / ${total}` : ""}</p>
+      <h1>${pct >= 0.8 ? tr("Tuyệt vời!", "Amazing!") : pct >= 0.5 ? tr("Giỏi lắm!", "Great job!") : tr("Cố lên nhé!", "Keep trying!")}</h1>
+      <p style="font-size:20px">${tr("Bạn nhận được", "You earned")} <b>${score} ⭐</b>${total ? ` / ${total}` : ""}</p>
       <div class="row" style="justify-content:center">
-        <button class="btn" id="otherGame">Chọn trò khác</button>
-        <button class="btn primary" id="playAgain">Chơi lại</button>
+        <button class="btn" id="otherGame">${tr("Chọn trò khác", "Other games")}</button>
+        <button class="btn primary" id="playAgain">${tr("Chơi lại", "Play again")}</button>
       </div>
     </div>`);
   speak(pct >= 0.5 ? "Great job!" : "Good try!");
@@ -171,7 +172,7 @@ function distractors(w, pool, n) {
 function gLearn() { pg = { list: shuffle(picPool()), i: 0 }; drawLearn(); }
 function drawLearn() {
   const w = pg.list[pg.i];
-  render(`${gameHeader("👀 Xem & học", `${pg.i + 1} / ${pg.list.length}`)}
+  render(`${gameHeader("👀 " + T(GAMES[0].name), `${pg.i + 1} / ${pg.list.length}`)}
     <div class="card learn-card">
       <button class="pic-tap" id="tapPic" aria-label="Nghe">${picHTML(w, "xl")}</button>
       <div class="pic-word">${esc(w.en)}</div>
@@ -182,7 +183,7 @@ function drawLearn() {
         <button class="btn primary big-nav" id="sayW">🔊</button>
         <button class="btn big-nav" id="nextW">▶</button>
       </div>
-      ${state.level >= 3 ? `<button class="btn icon" id="realPh" style="margin-top:14px">📷 Xem ảnh thật</button><div id="photos"></div>` : ""}
+      ${state.level >= 3 ? `<button class="btn icon" id="realPh" style="margin-top:14px">📷 ${tr("Xem ảnh thật", "Show real photos")}</button><div id="photos"></div>` : ""}
     </div>`);
   bindBack();
   speak(w.en, 0.8);
@@ -205,9 +206,9 @@ function drawListen() {
   const w = pg.list[pg.i];
   const opts = shuffle([w, ...distractors(w, pool, lvl().opts - 1)]);
   pg.miss = false;
-  render(`${gameHeader("👂 Nghe & chọn hình", `${pg.i + 1} / ${pg.list.length}`)}
+  render(`${gameHeader("👂 " + T(GAMES[1].name), `${pg.i + 1} / ${pg.list.length}`)}
     <div class="card" style="text-align:center">
-      <p class="muted" style="margin:0 0 8px">Chạm vào hình đúng với từ bạn nghe</p>
+      <p class="muted" style="margin:0 0 8px">${tr("Chạm vào hình đúng với từ bạn nghe", "Tap the picture that matches the word you hear")}</p>
       <button class="btn primary big-say" id="sayQ">🔊</button>
       ${state.level >= 2 ? `<div class="pic-word" style="margin-top:6px">${esc(w.en)}</div>` : ""}
       <div class="pic-opts n${opts.length}">
@@ -245,7 +246,7 @@ function drawWhat() {
   const w = pg.list[pg.i];
   const opts = shuffle([w, ...distractors(w, pool, lvl().opts - 1)]);
   pg.miss = false;
-  render(`${gameHeader("❓ Hình này là gì?", `${pg.i + 1} / ${pg.list.length}`)}
+  render(`${gameHeader("❓ " + T(GAMES[3].name), `${pg.i + 1} / ${pg.list.length}`)}
     <div class="card" style="text-align:center">
       <div class="pic-show">${picHTML(w, "xl")}</div>
       <div class="options">
@@ -285,8 +286,8 @@ function gMemory() {
 }
 function drawMemory() {
   const cols = pg.cards.length <= 6 ? 3 : 4;
-  render(`${gameHeader("🧩 Lật hình ghép cặp", `Lượt: <span id="moves">${pg.moves}</span>`)}
-    <p class="muted" style="margin-top:0">${state.level === 1 ? "Lật 2 thẻ giống nhau để ghép cặp." : "Ghép mỗi hình với từ tiếng Anh của nó."}</p>
+  render(`${gameHeader("🧩 " + T(GAMES[2].name), `${tr("Lượt", "Moves")}: <span id="moves">${pg.moves}</span>`)}
+    <p class="muted" style="margin-top:0">${state.level === 1 ? tr("Lật 2 thẻ giống nhau để ghép cặp.", "Flip two matching cards to make a pair.") : tr("Ghép mỗi hình với từ tiếng Anh của nó.", "Match each picture with its English word.")}</p>
     <div class="mem-grid" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">
       ${pg.cards.map((c, i) => `
         <button class="mem-card" data-i="${i}">
@@ -322,7 +323,7 @@ function flipCard(b) {
 function gSpell() {
   const maxLen = state.level === 2 ? 7 : 11;
   const list = shuffle(picPool().filter(w => /^[a-z]+$/i.test(w.en) && w.en.length <= maxLen && w.en.length >= 3)).slice(0, 8);
-  if (list.length < 3) { toast("Chủ đề này chưa đủ từ để xếp chữ"); return picView(); }
+  if (list.length < 3) { toast(tr("Chủ đề này chưa đủ từ để xếp chữ", "Not enough words in this topic for spelling")); return picView(); }
   pg = { list, i: 0, score: 0 };
   drawSpell();
 }
@@ -334,15 +335,15 @@ function drawSpell() {
   do { letters = shuffle(target.split("")); } while (letters.join("") === target && target.length > 1);
   pg.miss = false;
   pg.slots = Array(target.length).fill(null); // mỗi ô giữ chỉ số chữ cái
-  render(`${gameHeader("🔤 Xếp chữ", `${pg.i + 1} / ${pg.list.length}`)}
+  render(`${gameHeader("🔤 " + T(GAMES[4].name), `${pg.i + 1} / ${pg.list.length}`)}
     <div class="card" style="text-align:center">
       <div class="pic-show">${picHTML(w, "lg")}</div>
       <div class="muted" style="font-size:18px">${esc(w.vi)}</div>
       <div class="slots" id="slots">${pg.slots.map((_, k) => `<button class="slot" data-s="${k}"></button>`).join("")}</div>
       <div class="tiles" id="tiles">${letters.map((l, k) => `<button class="tile" data-t="${k}">${l}</button>`).join("")}</div>
       <div class="row" style="justify-content:center;margin-top:14px">
-        <button class="btn icon" id="spSay">🔊 Nghe</button>
-        <button class="btn icon" id="spHint">💡 Gợi ý</button>
+        <button class="btn icon" id="spSay">🔊 ${tr("Nghe", "Listen")}</button>
+        <button class="btn icon" id="spHint">💡 ${tr("Gợi ý", "Hint")}</button>
       </div>
       <div id="reveal" class="reveal"></div>
     </div>`);
@@ -408,16 +409,16 @@ async function fetchPhotos(word, n = 4) {
   return (j.results || []).map(x => ({ src: x.thumbnail || x.url, title: x.title, creator: x.creator, license: x.license, link: x.foreign_landing_url }));
 }
 async function loadPhotos(word, el) {
-  el.innerHTML = `<p class="muted">Đang tải ảnh…</p>`;
+  el.innerHTML = `<p class="muted">${tr("Đang tải ảnh…", "Loading photos…")}</p>`;
   try {
     const photos = await fetchPhotos(word);
-    if (!photos.length) { el.innerHTML = `<p class="muted">Không tìm thấy ảnh.</p>`; return []; }
+    if (!photos.length) { el.innerHTML = `<p class="muted">${tr("Không tìm thấy ảnh.", "No photos found.")}</p>`; return []; }
     el.innerHTML = `<div class="photo-grid">${photos.map(p => `
       <a href="${esc(p.link)}" target="_blank" rel="noopener" class="photo"><img src="${esc(p.src)}" alt="${esc(p.title || word)}" loading="lazy"></a>`).join("")}</div>
-      <p class="muted" style="font-size:11px;margin:6px 0 0">Ảnh từ Openverse (giấy phép Creative Commons): ${photos.map(p => esc(p.creator || "?") + " (" + esc((p.license || "").toUpperCase()) + ")").join(", ")}</p>`;
+      <p class="muted" style="font-size:11px;margin:6px 0 0">${tr("Ảnh từ Openverse (giấy phép Creative Commons)", "Photos from Openverse (Creative Commons licences)")}: ${photos.map(p => esc(p.creator || "?") + " (" + esc((p.license || "").toUpperCase()) + ")").join(", ")}</p>`;
     return photos;
   } catch (e) {
-    el.innerHTML = `<p class="muted">Không tải được ảnh — kiểm tra kết nối mạng.</p>`;
+    el.innerHTML = `<p class="muted">${tr("Không tải được ảnh — kiểm tra kết nối mạng.", "Couldn't load photos — check your connection.")}</p>`;
     return [];
   }
 }

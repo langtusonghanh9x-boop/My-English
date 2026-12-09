@@ -18,7 +18,7 @@ function loadState() {
   return defaultState();
 }
 function defaultState() {
-  return { progress: {}, custom: [], streak: { count: 0, last: null }, stats: { reviewed: 0, correct: 0, answered: 0 }, topic: "all", history: [], level: 0, stars: 0, picTopic: "all" };
+  return { progress: {}, custom: [], streak: { count: 0, last: null }, stats: { reviewed: 0, correct: 0, answered: 0 }, topic: "all", history: [], level: 0, stars: 0, picTopic: "all", uiLang: "vi" };
 }
 function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* bỏ qua */ }
@@ -124,7 +124,7 @@ function speakOnline(text, lang, rate) {
     a.playbackRate = Math.max(0.6, Math.min(1.2, rate / 0.9));
     a.onended = () => { if (ttsAudio === a) play(i + 1); };
     ttsAudio = a;
-    a.play().catch(() => toast("Không phát được giọng đọc"));
+    a.play().catch(() => toast(tr("Không phát được giọng đọc", "Could not play the voice")));
   };
   play(0);
 }
@@ -136,7 +136,7 @@ function speak(text, rate = 0.9, lang = "en-US") {
   if (!("speechSynthesis" in window) || (!v && (isVi || !speechSynthesis.getVoices().length))) {
     if (window.speechSynthesis) speechSynthesis.cancel();
     if (navigator.onLine) speakOnline(text, isVi ? "vi" : "en", rate);
-    else toast("Máy chưa có giọng đọc " + (isVi ? "tiếng Việt" : "tiếng Anh"));
+    else toast(isVi ? tr("Máy chưa có giọng đọc tiếng Việt", "No Vietnamese voice on this device") : tr("Máy chưa có giọng đọc tiếng Anh", "No English voice on this device"));
     return;
   }
   speechSynthesis.cancel();
@@ -162,13 +162,13 @@ function similarity(a, b) {
 }
 
 function topicSelect(onChange) {
-  const opts = [["all", "Tất cả chủ đề"], ...topicNames().map(t => [t, t])]
+  const opts = [["all", tr("Tất cả chủ đề", "All topics")], ...topicNames().map(t => [t, topicLabel(t)])]
     .map(([v, l]) => `<option value="${esc(v)}" ${state.topic === v ? "selected" : ""}>${esc(l)}</option>`).join("");
   setTimeout(() => {
     const el = $("#topicSel");
     if (el) el.onchange = () => { state.topic = el.value; save(); onChange(); };
   });
-  return `<select id="topicSel" aria-label="Chủ đề">${opts}</select>`;
+  return `<select id="topicSel" aria-label="${tr("Chủ đề", "Topic")}">${opts}</select>`;
 }
 // Nếu chủ đề đã lưu không còn tồn tại (ví dụ đã xoá hết từ của tôi)
 if (state.topic !== "all" && !topicNames().includes(state.topic)) state.topic = "all";
@@ -190,6 +190,7 @@ function go(name) {
 }
 document.querySelectorAll(".nav button[data-view]").forEach(b => b.onclick = () => go(b.dataset.view));
 const render = html => { $("#view").innerHTML = html; };
+applyUiLang();
 
 /* =========================================================
    TRANG CHỦ
@@ -203,36 +204,39 @@ function home() {
   const greet = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 
   render(`
-    <h1>${greet}! 👋</h1>
-    <p class="sub">Mỗi ngày một chút — kiên trì là chìa khoá.</p>
+    <div class="row" style="justify-content:space-between;align-items:flex-start">
+      <h1>${greet}! 👋</h1>
+      ${langSwitchHTML()}
+    </div>
+    <p class="sub">${tr("Mỗi ngày một chút — kiên trì là chìa khoá.", "A little every day — consistency is the key.")}</p>
 
     <div class="stats">
-      <div class="card stat"><b>🔥 ${currentStreak()}</b><span>ngày liên tiếp</span></div>
-      <div class="card stat"><b>${learned}</b><span>từ đã học</span></div>
-      <div class="card stat"><b>${acc}%</b><span>trả lời đúng</span></div>
+      <div class="card stat"><b>🔥 ${currentStreak()}</b><span>${tr("ngày liên tiếp", "day streak")}</span></div>
+      <div class="card stat"><b>${learned}</b><span>${tr("từ đã học", "words learned")}</span></div>
+      <div class="card stat"><b>${acc}%</b><span>${tr("trả lời đúng", "correct")}</span></div>
     </div>
 
     <div class="card" style="margin-top:12px">
       <div class="row" style="justify-content:space-between;margin-bottom:8px">
-        <b>Tiến độ</b><span class="muted">${learned}/${all.length} từ</span>
+        <b>${tr("Tiến độ", "Progress")}</b><span class="muted">${learned}/${all.length} ${tr("từ", "words")}</span>
       </div>
       <div class="progress"><div style="width:${all.length ? learned / all.length * 100 : 0}%"></div></div>
       <button class="btn primary block" style="margin-top:14px" id="startBtn">
-        ${due ? `Ôn ${due} từ đến hạn` : "Học từ mới"} →
+        ${due ? tr(`Ôn ${due} từ đến hạn`, `Review ${due} due words`) : tr("Học từ mới", "Learn new words")} →
       </button>
     </div>
 
-    <h2>Chế độ luyện tập</h2>
+    <h2>${tr("Chế độ luyện tập", "Practice modes")}</h2>
     <div class="modes">
-      <button class="card mode" data-go="pics"><span class="ic">🖼️</span><b>Học qua hình</b><span>Trò chơi cho bé đến người lớn</span></button>
-      <button class="card mode" data-go="convo"><span class="ic">💬</span><b>Giao tiếp</b><span>Nói chuyện qua lại theo tình huống</span></button>
-      <button class="card mode" data-go="interp"><span class="ic">🔁</span><b>Phiên dịch</b><span>Nói Việt ↔ Anh, app dịch và đọc to</span></button>
-      <button class="card mode" data-go="dict"><span class="ic">📖</span><b>Tra từ điển</b><span>Tra mọi từ Anh ↔ Việt</span></button>
-      <button class="card mode" data-go="cards"><span class="ic">🃏</span><b>Thẻ nhớ</b><span>Lật thẻ, ôn tập ngắt quãng</span></button>
-      <button class="card mode" data-go="quiz"><span class="ic">✅</span><b>Trắc nghiệm</b><span>10 câu chọn nghĩa đúng</span></button>
-      <button class="card mode" data-go="listen"><span class="ic">🎧</span><b>Nghe viết</b><span>Nghe và gõ lại từ</span></button>
-      <button class="card mode" data-go="speak"><span class="ic">🎤</span><b>Phát âm</b><span>Nói và được chấm điểm</span></button>
-      <button class="card mode" data-go="words"><span class="ic">📚</span><b>Từ vựng</b><span>Xem & thêm từ của bạn</span></button>
+      <button class="card mode" data-go="pics"><span class="ic">🖼️</span><b>${tr("Học qua hình", "Learn with pictures")}</b><span>${tr("Trò chơi cho bé đến người lớn", "Games for kids to adults")}</span></button>
+      <button class="card mode" data-go="convo"><span class="ic">💬</span><b>${tr("Giao tiếp", "Conversation")}</b><span>${tr("Nói chuyện qua lại theo tình huống", "Talk back and forth in real situations")}</span></button>
+      <button class="card mode" data-go="interp"><span class="ic">🔁</span><b>${tr("Phiên dịch", "Interpreter")}</b><span>${tr("Nói Việt ↔ Anh, app dịch và đọc to", "Speak VI ↔ EN, the app translates aloud")}</span></button>
+      <button class="card mode" data-go="dict"><span class="ic">📖</span><b>${tr("Tra từ điển", "Dictionary")}</b><span>${tr("Tra mọi từ Anh ↔ Việt", "Look up any word EN ↔ VI")}</span></button>
+      <button class="card mode" data-go="cards"><span class="ic">🃏</span><b>${tr("Thẻ nhớ", "Flashcards")}</b><span>${tr("Lật thẻ, ôn tập ngắt quãng", "Flip cards, spaced repetition")}</span></button>
+      <button class="card mode" data-go="quiz"><span class="ic">✅</span><b>${tr("Trắc nghiệm", "Quiz")}</b><span>${tr("10 câu chọn nghĩa đúng", "10 multiple-choice questions")}</span></button>
+      <button class="card mode" data-go="listen"><span class="ic">🎧</span><b>${tr("Nghe viết", "Dictation")}</b><span>${tr("Nghe và gõ lại từ", "Listen and type the word")}</span></button>
+      <button class="card mode" data-go="speak"><span class="ic">🎤</span><b>${tr("Phát âm", "Pronunciation")}</b><span>${tr("Nói và được chấm điểm", "Speak and get a score")}</span></button>
+      <button class="card mode" data-go="words"><span class="ic">📚</span><b>${tr("Từ vựng", "Word list")}</b><span>${tr("Xem & thêm từ của bạn", "Browse & add your words")}</span></button>
     </div>
   `);
   $("#startBtn").onclick = () => go("cards");
@@ -253,8 +257,8 @@ function buildDeck() {
 function cards() { buildDeck(); showCard(); }
 function showCard() {
   const header = `
-    <h1>Thẻ nhớ</h1>
-    <p class="sub">Chạm vào thẻ để lật. Từ bạn nhớ sẽ được hẹn ôn lại thưa dần.</p>
+    <h1>${tr("Thẻ nhớ", "Flashcards")}</h1>
+    <p class="sub">${tr("Chạm vào thẻ để lật. Từ bạn nhớ sẽ được hẹn ôn lại thưa dần.", "Tap the card to flip it. Words you remember come back less and less often.")}</p>
     ${topicSelect(cards)}`;
 
   if (deckPos >= deck.length) {
@@ -263,11 +267,11 @@ function showCard() {
     render(`${header}
       <div class="card empty" style="margin-top:16px">
         <div class="ic">🎉</div>
-        <h2>${deckDone ? `Xong! Bạn đã ôn ${deckDone} thẻ.` : "Không còn thẻ nào cần ôn."}</h2>
-        <p class="muted">${next ? `Lần ôn tiếp theo: ${new Date(prog(next).due).toLocaleDateString("vi-VN")}` : ""}</p>
+        <h2>${deckDone ? tr(`Xong! Bạn đã ôn ${deckDone} thẻ.`, `Done! You reviewed ${deckDone} cards.`) : tr("Không còn thẻ nào cần ôn.", "No cards to review right now.")}</h2>
+        <p class="muted">${next ? `${tr("Lần ôn tiếp theo", "Next review")}: ${new Date(prog(next).due).toLocaleDateString(tr("vi-VN", "en-US"))}` : ""}</p>
         <div class="row" style="justify-content:center">
-          <button class="btn" id="moreBtn">Học thêm 10 từ</button>
-          <button class="btn primary" id="quizBtn">Làm trắc nghiệm</button>
+          <button class="btn" id="moreBtn">${tr("Học thêm 10 từ", "Learn 10 more words")}</button>
+          <button class="btn primary" id="quizBtn">${tr("Làm trắc nghiệm", "Take a quiz")}</button>
         </div>
       </div>`);
     $("#quizBtn").onclick = () => go("quiz");
@@ -284,15 +288,15 @@ function showCard() {
   const isNew = !prog(w);
   render(`${header}
     <div class="row" style="justify-content:space-between;margin-top:14px">
-      <span class="muted">${deckPos + 1} / ${deck.length} ${isNew ? "· <b style='color:var(--warn)'>Từ mới</b>" : ""}</span>
-      <span class="muted">${esc(w.topic)}</span>
+      <span class="muted">${deckPos + 1} / ${deck.length} ${isNew ? `· <b style='color:var(--warn)'>${tr("Từ mới", "New word")}</b>` : ""}</span>
+      <span class="muted">${esc(topicLabel(w.topic))}</span>
     </div>
     <div class="flash" id="flash">
       <div class="flash-inner">
         <div class="card face front">
           <div class="word">${esc(w.en)}</div>
           <div class="ipa">${esc(w.ipa || "")}</div>
-          <div class="hint">Chạm để xem nghĩa</div>
+          <div class="hint">${tr("Chạm để xem nghĩa", "Tap to see the meaning")}</div>
         </div>
         <div class="card face back">
           <div class="word" style="font-size:24px">${esc(w.en)}</div>
@@ -302,12 +306,12 @@ function showCard() {
       </div>
     </div>
     <div class="row" style="justify-content:center;margin-bottom:14px">
-      <button class="btn icon" id="sayWord">🔊 Nghe từ</button>
-      ${w.ex ? `<button class="btn icon" id="sayEx">🔊 Câu ví dụ</button>` : ""}
+      <button class="btn icon" id="sayWord">🔊 ${tr("Nghe từ", "Word")}</button>
+      ${w.ex ? `<button class="btn icon" id="sayEx">🔊 ${tr("Câu ví dụ", "Example")}</button>` : ""}
     </div>
     <div class="answer-row">
-      <button class="btn bad" id="forgot">😕 Chưa nhớ</button>
-      <button class="btn good" id="knew">😀 Đã nhớ</button>
+      <button class="btn bad" id="forgot">😕 ${tr("Chưa nhớ", "Forgot")}</button>
+      <button class="btn good" id="knew">😀 ${tr("Đã nhớ", "Got it")}</button>
     </div>
   `);
   speak(w.en);
@@ -329,7 +333,7 @@ let qList = [], qPos = 0, qScore = 0;
 function quiz() {
   const pool = wordsInTopic(state.topic);
   if (pool.length < 4) {
-    render(`<h1>Trắc nghiệm</h1>${topicSelect(quiz)}<div class="card empty" style="margin-top:16px">Cần ít nhất 4 từ trong chủ đề này.</div>`);
+    render(`<h1>${tr("Trắc nghiệm", "Quiz")}</h1>${topicSelect(quiz)}<div class="card empty" style="margin-top:16px">${tr("Cần ít nhất 4 từ trong chủ đề này.", "This topic needs at least 4 words.")}</div>`);
     return;
   }
   // Ưu tiên từ đã học để kiểm tra lại, bổ sung từ khác cho đủ 10 câu
@@ -340,16 +344,16 @@ function quiz() {
   showQuestion();
 }
 function showQuestion() {
-  const header = `<h1>Trắc nghiệm</h1><p class="sub">Chọn đáp án đúng.</p>${topicSelect(quiz)}`;
+  const header = `<h1>${tr("Trắc nghiệm", "Quiz")}</h1><p class="sub">${tr("Chọn đáp án đúng.", "Choose the correct answer.")}</p>${topicSelect(quiz)}`;
   if (qPos >= qList.length) {
     const pct = Math.round(qScore / qList.length * 100);
     render(`${header}
       <div class="card" style="margin-top:16px;text-align:center">
         <div class="result-big">${qScore}/${qList.length}</div>
-        <p>${pct >= 80 ? "Xuất sắc! 🌟" : pct >= 50 ? "Khá tốt, cố lên! 💪" : "Ôn lại thẻ nhớ rồi thử lại nhé 📖"}</p>
+        <p>${pct >= 80 ? tr("Xuất sắc! 🌟", "Excellent! 🌟") : pct >= 50 ? tr("Khá tốt, cố lên! 💪", "Good job, keep going! 💪") : tr("Ôn lại thẻ nhớ rồi thử lại nhé 📖", "Review your flashcards and try again 📖")}</p>
         <div class="row" style="justify-content:center">
-          <button class="btn" id="toCards">Ôn thẻ nhớ</button>
-          <button class="btn primary" id="again">Làm lại</button>
+          <button class="btn" id="toCards">${tr("Ôn thẻ nhớ", "Review flashcards")}</button>
+          <button class="btn primary" id="again">${tr("Làm lại", "Try again")}</button>
         </div>
       </div>`);
     $("#again").onclick = quiz;
@@ -365,16 +369,16 @@ function showQuestion() {
   render(`${header}
     <div class="card" style="margin-top:16px">
       <div class="row" style="justify-content:space-between">
-        <span class="muted">Câu ${qPos + 1}/${qList.length}</span><span class="muted">Điểm: ${qScore}</span>
+        <span class="muted">${tr("Câu", "Question")} ${qPos + 1}/${qList.length}</span><span class="muted">${tr("Điểm", "Score")}: ${qScore}</span>
       </div>
       <div class="progress" style="margin:10px 0 16px"><div style="width:${qPos / qList.length * 100}%"></div></div>
-      <p class="muted" style="text-align:center;margin:0">${reverse ? "Từ tiếng Anh nào có nghĩa là:" : "Nghĩa của từ:"}</p>
+      <p class="muted" style="text-align:center;margin:0">${reverse ? tr("Từ tiếng Anh nào có nghĩa là:", "Which English word means:") : tr("Nghĩa của từ:", "What does this word mean?")}</p>
       <div class="q-word">${esc(reverse ? w.vi : w.en)}</div>
-      ${!reverse ? `<div style="text-align:center"><button class="btn icon" id="say">🔊 ${esc(w.ipa || "Nghe")}</button></div>` : ""}
+      ${!reverse ? `<div style="text-align:center"><button class="btn icon" id="say">🔊 ${esc(w.ipa || tr("Nghe", "Listen"))}</button></div>` : ""}
       <div class="options">
         ${options.map((o, i) => `<button class="btn option" data-i="${i}">${String.fromCharCode(65 + i)}. ${esc(label(o))}</button>`).join("")}
       </div>
-      <button class="btn primary block" id="next" style="margin-top:14px;display:none">Tiếp tục →</button>
+      <button class="btn primary block" id="next" style="margin-top:14px;display:none">${tr("Tiếp tục", "Next")} →</button>
     </div>`);
   if (!reverse) { $("#say").onclick = () => speak(w.en); speak(w.en); }
 
@@ -406,26 +410,26 @@ function listen() {
   const learned = pool.filter(isLearned);
   lWord = shuffle(learned.length >= 3 ? learned : pool)[0];
   render(`
-    <h1>Nghe viết</h1>
-    <p class="sub">Nghe từ được đọc rồi gõ lại cho đúng chính tả.</p>
+    <h1>${tr("Nghe viết", "Dictation")}</h1>
+    <p class="sub">${tr("Nghe từ được đọc rồi gõ lại cho đúng chính tả.", "Listen to the word and type it with the correct spelling.")}</p>
     ${topicSelect(listen)}
     <div class="card" style="margin-top:16px;text-align:center">
-      <button class="btn primary big-play" id="play" aria-label="Phát âm thanh">🔊</button>
+      <button class="btn primary big-play" id="play" aria-label="${tr("Phát âm thanh", "Play")}">🔊</button>
       <div class="row" style="justify-content:center;margin-bottom:14px">
-        <button class="btn icon" id="slow">🐢 Đọc chậm</button>
-        <button class="btn icon" id="hint">💡 Gợi ý</button>
+        <button class="btn icon" id="slow">🐢 ${tr("Đọc chậm", "Slow")}</button>
+        <button class="btn icon" id="hint">💡 ${tr("Gợi ý", "Hint")}</button>
       </div>
       <div class="row">
-        <input type="text" id="ans" class="grow" placeholder="Gõ từ bạn nghe được..." autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;width:auto">
-        <button class="btn primary" id="check">Kiểm tra</button>
+        <input type="text" id="ans" class="grow" placeholder="${tr("Gõ từ bạn nghe được...", "Type the word you hear...")}" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;width:auto">
+        <button class="btn primary" id="check">${tr("Kiểm tra", "Check")}</button>
       </div>
       <div id="fb"></div>
-      <button class="btn block" id="nextL" style="margin-top:12px">Từ khác →</button>
+      <button class="btn block" id="nextL" style="margin-top:12px">${tr("Từ khác", "Another word")} →</button>
     </div>`);
   setTimeout(() => speak(lWord.en), 300);
   $("#play").onclick = () => speak(lWord.en);
   $("#slow").onclick = () => speak(lWord.en, 0.55);
-  $("#hint").onclick = () => toast(`Nghĩa: ${lWord.vi} · ${lWord.en.length} ký tự`);
+  $("#hint").onclick = () => toast(tr(`Nghĩa: ${lWord.vi} · ${lWord.en.length} ký tự`, `Meaning: ${lWord.vi} · ${lWord.en.length} letters`));
   $("#nextL").onclick = listen;
   const check = () => {
     const val = $("#ans").value;
@@ -435,8 +439,8 @@ function listen() {
     if (ok) state.stats.correct++;
     markStudied(); save();
     $("#fb").innerHTML = ok
-      ? `<div class="feedback ok">✔ Chính xác! <b>${esc(lWord.en)}</b> — ${esc(lWord.vi)}</div>`
-      : `<div class="feedback no">✘ Đáp án: <b>${esc(lWord.en)}</b> ${esc(lWord.ipa || "")} — ${esc(lWord.vi)}</div>`;
+      ? `<div class="feedback ok">✔ ${tr("Chính xác!", "Correct!")} <b>${esc(lWord.en)}</b> — ${esc(lWord.vi)}</div>`
+      : `<div class="feedback no">✘ ${tr("Đáp án", "Answer")}: <b>${esc(lWord.en)}</b> ${esc(lWord.ipa || "")} — ${esc(lWord.vi)}</div>`;
     if (ok) setTimeout(listen, 1400);
   };
   $("#check").onclick = check;
@@ -449,18 +453,26 @@ function listen() {
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null, sWord = null, sMode = "word";
 function stopRecognition() { if (rec) { try { rec.abort(); } catch (e) {} rec = null; } }
+function micError(code) {
+  return ({
+    "not-allowed": tr("Bạn cần cho phép dùng micro", "Please allow microphone access"),
+    "no-speech": tr("Không nghe thấy gì, thử lại nhé", "Didn't hear anything, try again"),
+    "network": tr("Cần kết nối mạng để nhận diện giọng nói", "Speech recognition needs an internet connection"),
+    "language-not-supported": tr("Trình duyệt chưa hỗ trợ nghe ngôn ngữ này", "This browser can't recognise that language")
+  })[code] || tr("Lỗi micro: ", "Microphone error: ") + code;
+}
 function speakView() {
   const pool = wordsInTopic(state.topic);
   sWord = shuffle(pool)[0];
   const target = sMode === "word" || !sWord.ex ? sWord.en : sWord.ex;
   render(`
-    <h1>Luyện phát âm</h1>
-    <p class="sub">Nghe mẫu, sau đó bấm micro và đọc to.</p>
+    <h1>${tr("Luyện phát âm", "Pronunciation")}</h1>
+    <p class="sub">${tr("Nghe mẫu, sau đó bấm micro và đọc to.", "Listen to the model, then tap the mic and read it aloud.")}</p>
     <div class="row">
       <div class="grow">${topicSelect(speakView)}</div>
       <select id="sMode" style="width:auto">
-        <option value="word" ${sMode === "word" ? "selected" : ""}>Từ</option>
-        <option value="sentence" ${sMode === "sentence" ? "selected" : ""}>Câu</option>
+        <option value="word" ${sMode === "word" ? "selected" : ""}>${tr("Từ", "Word")}</option>
+        <option value="sentence" ${sMode === "sentence" ? "selected" : ""}>${tr("Câu", "Sentence")}</option>
       </select>
     </div>
     <div class="card" style="margin-top:16px;text-align:center">
@@ -468,27 +480,27 @@ function speakView() {
       <div class="ipa">${sMode === "word" ? esc(sWord.ipa || "") : ""}</div>
       <p class="muted" style="margin:4px 0 16px">${esc(sWord.vi)}</p>
       <div class="row" style="justify-content:center">
-        <button class="btn" id="model">🔊 Nghe mẫu</button>
-        <button class="btn primary mic" id="mic">🎤 Bấm để nói</button>
+        <button class="btn" id="model">🔊 ${tr("Nghe mẫu", "Listen")}</button>
+        <button class="btn primary mic" id="mic">🎤 ${tr("Bấm để nói", "Tap to speak")}</button>
       </div>
       <div id="fb"></div>
-      <button class="btn block" id="nextS" style="margin-top:12px">Câu khác →</button>
+      <button class="btn block" id="nextS" style="margin-top:12px">${tr("Câu khác", "Next one")} →</button>
     </div>
-    ${Recognition ? "" : `<p class="muted" style="margin-top:12px">⚠ Trình duyệt này chưa hỗ trợ nhận diện giọng nói. Hãy dùng Chrome hoặc Edge (máy tính / Android), hoặc Safari trên iPhone đời mới.</p>`}
+    ${Recognition ? "" : `<p class="muted" style="margin-top:12px">⚠ ${tr("Trình duyệt này chưa hỗ trợ nhận diện giọng nói. Hãy dùng Chrome hoặc Edge (máy tính / Android), hoặc Safari trên iPhone đời mới.", "This browser does not support speech recognition. Use Chrome or Edge (computer / Android), or Safari on a recent iPhone.")}</p>`}
   `);
   $("#sMode").onchange = e => { sMode = e.target.value; speakView(); };
   $("#model").onclick = () => speak(target, 0.85);
   $("#nextS").onclick = speakView;
   $("#mic").onclick = () => {
-    if (!Recognition) { toast("Trình duyệt không hỗ trợ micro"); return; }
-    if (rec) { stopRecognition(); $("#mic").classList.remove("listening"); $("#mic").textContent = "🎤 Bấm để nói"; return; }
+    if (!Recognition) { toast(tr("Trình duyệt không hỗ trợ micro", "This browser does not support the microphone")); return; }
+    if (rec) { stopRecognition(); $("#mic").classList.remove("listening"); $("#mic").textContent = "🎤 " + tr("Bấm để nói", "Tap to speak"); return; }
     speechSynthesis.cancel();
     rec = new Recognition();
     rec.lang = "en-US";
     rec.interimResults = false;
     rec.maxAlternatives = 5;
     const mic = $("#mic");
-    mic.classList.add("listening"); mic.textContent = "⏺ Đang nghe...";
+    mic.classList.add("listening"); mic.textContent = "⏺ " + tr("Đang nghe...", "Listening...");
     rec.onresult = e => {
       const alts = Array.from(e.results[0]).map(a => a.transcript);
       const best = alts.reduce((b, a) => similarity(a, target) > similarity(b, target) ? a : b, alts[0]);
@@ -497,14 +509,14 @@ function speakView() {
       if (score >= 80) state.stats.correct++;
       markStudied(); save();
       const cls = score >= 80 ? "ok" : "no";
-      const msg = score >= 90 ? "Tuyệt vời! 🌟" : score >= 80 ? "Tốt lắm! 👍" : score >= 50 ? "Gần đúng rồi, thử lại nhé" : "Chưa đúng, nghe mẫu rồi thử lại";
-      $("#fb").innerHTML = `<div class="feedback ${cls}">${msg} — ${score} điểm<br><span style="font-weight:400">Máy nghe được: “${esc(best)}”</span></div>`;
+      const msg = score >= 90 ? tr("Tuyệt vời! 🌟", "Excellent! 🌟") : score >= 80 ? tr("Tốt lắm! 👍", "Well done! 👍") : score >= 50 ? tr("Gần đúng rồi, thử lại nhé", "Almost there, try again") : tr("Chưa đúng, nghe mẫu rồi thử lại", "Not quite — listen to the model and try again");
+      $("#fb").innerHTML = `<div class="feedback ${cls}">${msg} — ${score} ${tr("điểm", "points")}<br><span style="font-weight:400">${tr("Máy nghe được", "Heard")}: “${esc(best)}”</span></div>`;
     };
     rec.onerror = e => {
-      const m = { "not-allowed": "Bạn cần cho phép dùng micro", "no-speech": "Không nghe thấy gì, thử lại nhé", "network": "Cần kết nối mạng để nhận diện giọng nói" }[e.error] || "Lỗi: " + e.error;
+      const m = micError(e.error);
       if (e.error !== "aborted") toast(m);
     };
-    rec.onend = () => { rec = null; if ($("#mic")) { mic.classList.remove("listening"); mic.textContent = "🎤 Bấm để nói"; } };
+    rec.onend = () => { rec = null; if ($("#mic")) { mic.classList.remove("listening"); mic.textContent = "🎤 " + tr("Bấm để nói", "Tap to speak"); } };
     rec.start();
   };
 }
@@ -517,32 +529,32 @@ function words() {
   const names = ["all", ...topicNames()];
   if (!names.includes(wFilter)) wFilter = "all";
   render(`
-    <h1>Từ vựng</h1>
-    <p class="sub">${allWords().length} từ · Cột xanh thể hiện mức độ ghi nhớ.</p>
+    <h1>${tr("Từ vựng", "Word list")}</h1>
+    <p class="sub">${allWords().length} ${tr("từ · Cột xanh thể hiện mức độ ghi nhớ.", "words · Green bars show how well you remember each one.")}</p>
 
     <details class="card" style="margin-bottom:16px">
-      <summary style="cursor:pointer;font-weight:700">➕ Thêm từ của bạn</summary>
+      <summary style="cursor:pointer;font-weight:700">➕ ${tr("Thêm từ của bạn", "Add your own word")}</summary>
       <div class="form-grid" style="margin-top:12px">
-        <input type="text" id="nEn" placeholder="Từ tiếng Anh (vd: sunshine)" autocapitalize="off">
-        <input type="text" id="nVi" placeholder="Nghĩa tiếng Việt (vd: ánh nắng)">
-        <input type="text" id="nEx" placeholder="Câu ví dụ (không bắt buộc)">
-        <button class="btn primary" id="addBtn">Lưu từ</button>
+        <input type="text" id="nEn" placeholder="${tr("Từ tiếng Anh (vd: sunshine)", "English word (e.g. sunshine)")}" autocapitalize="off">
+        <input type="text" id="nVi" placeholder="${tr("Nghĩa tiếng Việt (vd: ánh nắng)", "Vietnamese meaning (e.g. ánh nắng)")}">
+        <input type="text" id="nEx" placeholder="${tr("Câu ví dụ (không bắt buộc)", "Example sentence (optional)")}">
+        <button class="btn primary" id="addBtn">${tr("Lưu từ", "Save word")}</button>
       </div>
     </details>
 
-    <input type="text" id="search" placeholder="🔍 Tìm từ..." value="${esc(wSearch)}" style="margin-bottom:12px">
+    <input type="text" id="search" placeholder="🔍 ${tr("Tìm từ...", "Search...")}" value="${esc(wSearch)}" style="margin-bottom:12px">
     <div class="chips">
-      ${names.map(n => `<button class="chip ${wFilter === n ? "active" : ""}" data-t="${esc(n)}">${n === "all" ? "Tất cả" : esc(n)}</button>`).join("")}
+      ${names.map(n => `<button class="chip ${wFilter === n ? "active" : ""}" data-t="${esc(n)}">${n === "all" ? tr("Tất cả", "All") : esc(topicLabel(n))}</button>`).join("")}
     </div>
     <div class="word-list" id="list"></div>
 
-    <h2>Dữ liệu</h2>
+    <h2>${tr("Dữ liệu", "Data")}</h2>
     <div class="row">
-      <button class="btn" id="exportBtn">⬇ Sao lưu tiến độ</button>
-      <label class="btn" style="margin:0">⬆ Khôi phục<input type="file" id="importFile" accept=".json" hidden></label>
-      <button class="btn bad" id="resetBtn">Xoá tiến độ</button>
+      <button class="btn" id="exportBtn">⬇ ${tr("Sao lưu tiến độ", "Back up progress")}</button>
+      <label class="btn" style="margin:0">⬆ ${tr("Khôi phục", "Restore")}<input type="file" id="importFile" accept=".json" hidden></label>
+      <button class="btn bad" id="resetBtn">${tr("Xoá tiến độ", "Reset progress")}</button>
     </div>
-    <p class="muted" style="font-size:13px">Tiến độ được lưu trên từng thiết bị. Dùng “Sao lưu” rồi “Khôi phục” để chuyển sang máy khác.</p>
+    <p class="muted" style="font-size:13px">${tr("Tiến độ được lưu trên từng thiết bị. Dùng “Sao lưu” rồi “Khôi phục” để chuyển sang máy khác.", "Progress is saved on each device. Use “Back up” then “Restore” to move it to another device.")}</p>
   `);
 
   const drawList = () => {
@@ -551,15 +563,15 @@ function words() {
     $("#list").innerHTML = list.length ? list.map(w => {
       const box = prog(w)?.box || 0;
       return `<div class="card word-item">
-        <button class="btn icon" data-say="${esc(w.en)}" aria-label="Nghe">🔊</button>
+        <button class="btn icon" data-say="${esc(w.en)}" aria-label="${tr("Nghe", "Listen")}">🔊</button>
         <div class="grow"><div class="en">${esc(w.en)} <span class="ipa" style="font-weight:400;font-size:14px">${esc(w.ipa || "")}</span></div><div class="vi">${esc(w.vi)}</div></div>
-        <div class="level" title="Mức ${box}/${MAX_BOX}">${Array.from({ length: MAX_BOX }, (_, i) => `<i class="${i < box ? "on" : ""}"></i>`).join("")}</div>
-        ${w.custom ? `<button class="btn icon bad" data-del="${esc(w.id)}" aria-label="Xoá">✕</button>` : ""}
+        <div class="level" title="${tr("Mức", "Level")} ${box}/${MAX_BOX}">${Array.from({ length: MAX_BOX }, (_, i) => `<i class="${i < box ? "on" : ""}"></i>`).join("")}</div>
+        ${w.custom ? `<button class="btn icon bad" data-del="${esc(w.id)}" aria-label="${tr("Xoá", "Delete")}">✕</button>` : ""}
       </div>`;
-    }).join("") : `<div class="card empty muted">Không tìm thấy từ nào.</div>`;
+    }).join("") : `<div class="card empty muted">${tr("Không tìm thấy từ nào.", "No words found.")}</div>`;
     document.querySelectorAll("[data-say]").forEach(b => b.onclick = () => speak(b.dataset.say));
     document.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
-      if (!confirm("Xoá từ này?")) return;
+      if (!confirm(tr("Xoá từ này?", "Delete this word?"))) return;
       state.custom = state.custom.filter(c => c.en.toLowerCase() !== b.dataset.del);
       delete state.progress[b.dataset.del];
       save(); words();
@@ -572,10 +584,10 @@ function words() {
 
   $("#addBtn").onclick = () => {
     const en = $("#nEn").value.trim(), vi = $("#nVi").value.trim(), ex = $("#nEx").value.trim();
-    if (!en || !vi) { toast("Nhập cả từ và nghĩa nhé"); return; }
-    if (allWords().some(w => w.id === en.toLowerCase())) { toast("Từ này đã có rồi"); return; }
+    if (!en || !vi) { toast(tr("Nhập cả từ và nghĩa nhé", "Please enter both the word and its meaning")); return; }
+    if (allWords().some(w => w.id === en.toLowerCase())) { toast(tr("Từ này đã có rồi", "This word is already in the list")); return; }
     state.custom.push({ en, vi, ex, ipa: "" });
-    save(); wFilter = "Của tôi"; toast("Đã thêm “" + en + "”"); words();
+    save(); wFilter = "Của tôi"; toast(tr("Đã thêm “", "Added “") + en + "”"); words();
   };
 
   $("#exportBtn").onclick = () => {
@@ -593,13 +605,13 @@ function words() {
       const data = JSON.parse(t);
       if (!data.progress) throw new Error();
       state = Object.assign(defaultState(), data);
-      save(); toast("Đã khôi phục dữ liệu"); words();
-    }).catch(() => toast("File không hợp lệ"));
+      uiLang = state.uiLang === "en" ? "en" : "vi"; applyUiLang(); save(); toast(tr("Đã khôi phục dữ liệu", "Data restored")); words();
+    }).catch(() => toast(tr("File không hợp lệ", "Invalid file")));
   };
   $("#resetBtn").onclick = () => {
-    if (!confirm("Xoá toàn bộ tiến độ học? (Từ bạn tự thêm vẫn được giữ)")) return;
+    if (!confirm(tr("Xoá toàn bộ tiến độ học? (Từ bạn tự thêm vẫn được giữ)", "Reset all learning progress? (Words you added are kept)"))) return;
     state.progress = {}; state.stats = { reviewed: 0, correct: 0, answered: 0 }; state.streak = { count: 0, last: null };
-    save(); toast("Đã xoá tiến độ"); words();
+    save(); toast(tr("Đã xoá tiến độ", "Progress reset")); words();
   };
 }
 

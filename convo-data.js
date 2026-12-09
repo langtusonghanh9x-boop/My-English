@@ -5,7 +5,7 @@
 // {biến} trong câu của bot sẽ được thay bằng giá trị đã ghi nhớ.
 const CONVOS = [
   {
-    id: "intro", icon: "👋", bot: "👧", title: "Làm quen bạn mới", desc: "Giới thiệu tên, tuổi, sở thích", level: 1,
+    id: "intro", icon: "👋", bot: "👧", title: "Làm quen bạn mới", desc: "Giới thiệu tên, tuổi, sở thích", titleEn: "Meeting a new friend", descEn: "Introduce your name, age and hobbies", level: 1,
     vars: { name: "friend" },
     nodes: {
       start: { bot: "Hi! I'm Emma. What's your name?", vi: "Chào bạn! Mình là Emma. Bạn tên là gì?", opts: [
@@ -21,7 +21,7 @@ const CONVOS = [
     }
   },
   {
-    id: "icecream", icon: "🍦", bot: "🧑‍🍳", title: "Mua kem", desc: "Chọn vị, chọn cỡ, trả tiền", level: 1,
+    id: "icecream", icon: "🍦", bot: "🧑‍🍳", title: "Mua kem", desc: "Chọn vị, chọn cỡ, trả tiền", titleEn: "Buying ice cream", descEn: "Pick a flavour and size, then pay", level: 1,
     vars: { flavor: "chocolate", size: "big" },
     nodes: {
       start: { bot: "Hello! Welcome to the ice cream shop. What flavor do you want?", vi: "Xin chào! Chào mừng đến tiệm kem. Bạn muốn vị gì?", opts: [
@@ -37,7 +37,7 @@ const CONVOS = [
     }
   },
   {
-    id: "pets", icon: "🐶", bot: "👦", title: "Thú cưng của bạn", desc: "Nói về con vật bạn thích", level: 1,
+    id: "pets", icon: "🐶", bot: "👦", title: "Thú cưng của bạn", desc: "Nói về con vật bạn thích", titleEn: "Your pet", descEn: "Talk about an animal you like", level: 1,
     nodes: {
       start: { bot: "Do you have a pet?", vi: "Bạn có nuôi thú cưng không?", opts: [
         { say: "Yes, I have a dog.", vi: "Có, mình có một con chó.", kw: [["yes", "have", "yeah"]], next: "color" },
@@ -53,7 +53,7 @@ const CONVOS = [
     }
   },
   {
-    id: "cafe", icon: "☕", bot: "🧑‍💼", title: "Gọi đồ ở quán cà phê", desc: "Gọi đồ uống, chọn cỡ, thanh toán", level: 2,
+    id: "cafe", icon: "☕", bot: "🧑‍💼", title: "Gọi đồ ở quán cà phê", desc: "Gọi đồ uống, chọn cỡ, thanh toán", titleEn: "Ordering at a café", descEn: "Order a drink, choose a size, pay", level: 2,
     vars: { drink: "coffee" },
     nodes: {
       start: { bot: "Good morning! What can I get for you?", vi: "Chào buổi sáng! Tôi có thể lấy gì cho bạn?", opts: [
@@ -78,7 +78,7 @@ const CONVOS = [
     }
   },
   {
-    id: "shopping", icon: "🛍️", bot: "👩‍💼", title: "Mua quần áo", desc: "Hỏi cỡ, màu, giá và trả giá", level: 2,
+    id: "shopping", icon: "🛍️", bot: "👩‍💼", title: "Mua quần áo", desc: "Hỏi cỡ, màu, giá và trả giá", titleEn: "Buying clothes", descEn: "Ask about size, colour and price, and bargain", level: 2,
     nodes: {
       start: { bot: "Hi! Can I help you?", vi: "Chào bạn! Tôi giúp gì được cho bạn?", opts: [
         { say: "Yes, I'm looking for a T-shirt.", vi: "Vâng, tôi đang tìm một cái áo phông.", kw: [["looking", "tshirt", "shirt", "want", "need"]], next: "size" },
@@ -103,7 +103,7 @@ const CONVOS = [
     }
   },
   {
-    id: "directions", icon: "🗺️", bot: "👨", title: "Hỏi đường", desc: "Hỏi và hiểu chỉ dẫn đường đi", level: 2,
+    id: "directions", icon: "🗺️", bot: "👨", title: "Hỏi đường", desc: "Hỏi và hiểu chỉ dẫn đường đi", titleEn: "Asking for directions", descEn: "Ask for and understand directions", level: 2,
     vars: { place: "train station" },
     nodes: {
       start: { bot: "Hi there! You look lost. Can I help you?", vi: "Chào bạn! Trông bạn như bị lạc. Tôi giúp được gì không?", opts: [
@@ -121,7 +121,7 @@ const CONVOS = [
     }
   },
   {
-    id: "hotel", icon: "🏨", bot: "👩‍💼", title: "Nhận phòng khách sạn", desc: "Đặt phòng, hỏi giờ trả phòng, wifi", level: 3,
+    id: "hotel", icon: "🏨", bot: "👩‍💼", title: "Nhận phòng khách sạn", desc: "Đặt phòng, hỏi giờ trả phòng, wifi", titleEn: "Hotel check-in", descEn: "Check in, ask about checkout time and wifi", level: 3,
     nodes: {
       start: { bot: "Good evening, welcome to Sunrise Hotel. How can I help you?", vi: "Chào buổi tối, chào mừng đến khách sạn Sunrise. Tôi có thể giúp gì?", opts: [
         { say: "Hi, I have a reservation under the name Nguyen.", vi: "Chào, tôi đã đặt phòng tên Nguyễn.", kw: [["reservation", "booking", "booked", "reserved"]], next: "res" },
@@ -146,7 +146,7 @@ const CONVOS = [
     }
   },
   {
-    id: "doctor", icon: "🩺", bot: "👨‍⚕️", title: "Đi khám bệnh", desc: "Mô tả triệu chứng, nghe dặn dò", level: 3,
+    id: "doctor", icon: "🩺", bot: "👨‍⚕️", title: "Đi khám bệnh", desc: "Mô tả triệu chứng, nghe dặn dò", titleEn: "At the doctor's", descEn: "Describe symptoms, follow advice", level: 3,
     nodes: {
       start: { bot: "Hello, what seems to be the problem today?", vi: "Chào bạn, hôm nay bạn bị làm sao?", opts: [
         { say: "I have a headache and a sore throat.", vi: "Tôi bị đau đầu và đau họng.", kw: [["headache", "sore", "throat", "fever", "cough", "pain", "hurt", "sick", "stomach"]], next: "long" }] },
@@ -167,7 +167,7 @@ const CONVOS = [
     }
   },
   {
-    id: "interview", icon: "💼", bot: "👩‍💼", title: "Phỏng vấn xin việc", desc: "Giới thiệu bản thân, điểm mạnh, điểm yếu", level: 3,
+    id: "interview", icon: "💼", bot: "👩‍💼", title: "Phỏng vấn xin việc", desc: "Giới thiệu bản thân, điểm mạnh, điểm yếu", titleEn: "Job interview", descEn: "Introduce yourself, strengths and weaknesses", level: 3,
     nodes: {
       start: { bot: "Good morning. Please have a seat. Can you tell me a little about yourself?", vi: "Chào buổi sáng. Mời bạn ngồi. Bạn giới thiệu đôi chút về bản thân nhé?", opts: [
         { say: "My name is Lan. I graduated from university two years ago and I work in marketing.", vi: "Tôi tên Lan. Tôi tốt nghiệp đại học hai năm trước và làm trong ngành marketing.", kw: [["name", "i am", "i'm", "graduated", "work", "studied"]], next: "why" }] },

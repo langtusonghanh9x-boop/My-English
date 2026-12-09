@@ -40,3 +40,7 @@ rồi mở link trên điện thoại:
 
 ## Thêm từ vựng
 Sửa `data.js` (mỗi từ: `[tiếng Anh, phiên âm, nghĩa, câu ví dụ]`), sau đó tăng phiên bản `CACHE` trong `sw.js`.
+
+## Ngôn ngữ giao diện
+
+Bấm nút **VI / EN** ở góc trang chủ (hoặc thanh bên trên máy tính) để đổi giao diện sang tiếng Việt hoặc tiếng Anh. Nội dung học (nghĩa tiếng Việt của từ, câu hội thoại) giữ nguyên.
