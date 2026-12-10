@@ -86,24 +86,47 @@ function bindAiChatCard() {
 
 function aiChatSetup() {
   const c = state.aiChatCfg || { partner: "friend", level: 2, topic: "", correct: true, hands: false };
-  const on = aiEnabled();
+  if (!AI_PROVIDERS[c.provider]) c.provider = Object.keys(AI_PROVIDERS).find(k => aiEnabled(k)) || "claude";
+  const pv = c.provider, v = AI_PROVIDERS[pv];
+  const on = aiEnabled(pv);
   render(`
     <div class="row" style="justify-content:space-between;margin-bottom:8px">
       <button class="btn icon" id="acBack">← ${tr("Giao tiếp", "Conversation")}</button>
     </div>
     <h1>🗣️ ${tr("Trò chuyện tự do với AI", "Free conversation with AI")}</h1>
     <p class="sub">${tr("Như nói chuyện với một người thật: bạn nói gì AI cũng hiểu và đáp lại. Không biết nói bằng tiếng Anh thì cứ nói tiếng Việt — AI sẽ chỉ cách nói.", "Like talking to a real person: say anything and the AI understands and answers. Don't know how to say it in English? Say it in Vietnamese — the AI shows you how.")}</p>
-    ${on ? "" : `<div class="card ai-box"><b>🔑 ${tr("Cần khoá API Claude để trò chuyện với AI", "A Claude API key is needed to chat with the AI")}</b><div class="form-grid" style="margin-top:10px">${aiKeyHTML()}</div></div>`}
+    <h2>1. ${tr("Chọn công cụ AI", "Choose an AI tool")}</h2>
+    <div class="ac-provs">${Object.entries(AI_PROVIDERS).map(([k, p]) => `
+      <button class="card ac-prov ${k === pv ? "active" : ""}" data-prov="${k}">
+        <b>${p.icon} ${p.name}</b><small>${esc(typeof p.by === "string" ? p.by : T2(p.by))}</small>
+        <span class="ac-badge ${aiEnabled(k) ? "on" : p.free ? "free" : ""}">${aiEnabled(k) ? "✔ " + tr("Đã có khoá", "Key saved") : p.free ? tr("Miễn phí", "Free tier") : tr("Trả phí", "Paid")}</span>
+      </button>`).join("")}
+    </div>
+    <div class="card ai-box" style="margin-top:10px">
+      <div class="muted" style="font-size:14px">${esc(T2(v.note))}</div>
+      ${on ? `
+        <div class="row" style="margin-top:10px;flex-wrap:nowrap">
+          <label class="muted grow" style="font-size:13px">${tr("Model", "Model")}
+            <input type="text" id="acModel" value="${esc(aiModel(pv))}" placeholder="${esc(v.model)}" autocomplete="off" spellcheck="false">
+          </label>
+        </div>
+        <div class="row" style="margin-top:8px;font-size:13px">
+          <button class="btn icon" id="acModelReset">↺ ${tr("Model mặc định", "Default model")}</button>
+          <button class="btn icon" id="acTest">🔌 ${tr("Kiểm tra", "Test")}</button>
+          <button class="btn icon bad" id="acKeyDel">🗑 ${tr("Gỡ khoá", "Remove key")}</button>
+        </div>`
+      : `<div class="form-grid" style="margin-top:10px">${aiKeyHTML(pv)}</div>`}
+    </div>
 
-    <h2>1. ${tr("Bạn muốn nói chuyện với ai?", "Who do you want to talk to?")}</h2>
+    <h2>2. ${tr("Bạn muốn nói chuyện với ai?", "Who do you want to talk to?")}</h2>
     <div class="ac-partners">${AC_PARTNERS.map(p => `
       <button class="card ac-partner ${c.partner === p.id ? "active" : ""}" data-p="${p.id}"><span>${p.icon}</span><b>${esc(T2(p.name))}</b><small>${esc(T2(p.desc))}</small></button>`).join("")}
     </div>
 
-    <h2>2. ${tr("Chủ đề (không bắt buộc)", "Topic (optional)")}</h2>
+    <h2>3. ${tr("Chủ đề (không bắt buộc)", "Topic (optional)")}</h2>
     <input type="text" id="acTopic" value="${esc(c.topic)}" placeholder="${tr("vd: sở thích, gia đình, kỳ nghỉ hè, bóng đá, công việc…", "e.g. hobbies, family, summer holiday, football, work…")}">
 
-    <h2>3. ${tr("Mức độ", "Level")}</h2>
+    <h2>4. ${tr("Mức độ", "Level")}</h2>
     <div class="chips">${[1, 2, 3].map(l => `<button class="chip ${c.level === l ? "active" : ""}" data-l="${l}">${esc(T2(AC_LEVELS[l].name))}</button>`).join("")}</div>
 
     <label class="row ac-opt"><input type="checkbox" id="acCorrect" ${c.correct ? "checked" : ""}> ${tr("Sửa lỗi câu của tôi", "Correct my mistakes")}</label>
@@ -118,9 +141,24 @@ function aiChatSetup() {
   $("#acTopic").onchange = e => { c.topic = e.target.value.trim(); keep(); };
   $("#acCorrect").onchange = e => { c.correct = e.target.checked; keep(); };
   $("#acHands").onchange = e => { c.hands = e.target.checked; keep(); };
-  bindAiKey(aiChatSetup);
+  bindAiKey(aiChatSetup, pv);
+  document.querySelectorAll("[data-prov]").forEach(b => b.onclick = () => { c.provider = b.dataset.prov; keep(); aiChatSetup(); });
+  if ($("#acModel")) {
+    $("#acModel").onchange = e => { state.aiModels = { ...(state.aiModels || {}), [pv]: e.target.value.trim() }; save(); };
+    $("#acModelReset").onclick = () => { state.aiModels = { ...(state.aiModels || {}), [pv]: "" }; save(); aiChatSetup(); };
+    $("#acKeyDel").onclick = () => { setAiKey("", pv); toast(tr(`Đã gỡ khoá ${v.name}`, `${v.name} key removed`)); aiChatSetup(); };
+    $("#acTest").onclick = async () => {
+      $("#acModel").onchange({ target: $("#acModel") });
+      const b = $("#acTest"); b.disabled = true; b.textContent = tr("Đang kiểm tra…", "Checking…");
+      try { await aiCall({ provider: pv, system: "Reply with the single word OK.", messages: [{ role: "user", content: "Hi" }], maxTokens: 200 }); toast(tr(`${v.name} hoạt động tốt ✔`, `${v.name} works ✔`)); }
+      catch (e) { toast(e.message); }
+      b.disabled = false; b.textContent = "🔌 " + tr("Kiểm tra", "Test");
+    };
+  }
   $("#acGo").onclick = () => {
-    c.topic = $("#acTopic").value.trim(); keep();
+    c.topic = $("#acTopic").value.trim();
+    if ($("#acModel")) state.aiModels = { ...(state.aiModels || {}), [pv]: $("#acModel").value.trim() };
+    keep();
     state.aiChat = { cfg: { ...c }, msgs: [], started: Date.now() };
     save();
     openAiChat(state.aiChat);
@@ -138,7 +176,10 @@ function openAiChat(session) {
       <button class="btn icon" id="acEnd">🏁 ${tr("Kết thúc & nhận xét", "Finish & feedback")}</button>
     </div>
     <h1 style="font-size:20px">${p.icon} ${esc(T2(p.name))}</h1>
-    <div class="muted" style="font-size:13px;margin-top:-6px">${esc(T2(AC_LEVELS[cfg.level].name))}${cfg.topic ? " · " + esc(cfg.topic) : ""}</div>
+    <div class="row muted" style="font-size:13px;margin-top:-6px;gap:8px">
+      <span>${esc(T2(AC_LEVELS[cfg.level].name))}${cfg.topic ? " · " + esc(cfg.topic) : ""}</span>
+      <select id="acProv" class="ac-prov-sel" title="${tr("Đổi công cụ AI", "Switch AI tool")}">${Object.keys(AI_PROVIDERS).filter(k => aiEnabled(k) || k === (cfg.provider || "claude")).map(k => `<option value="${k}" ${k === (cfg.provider || "claude") ? "selected" : ""}>${aiProvName(k)}</option>`).join("")}</select>
+    </div>
     <div class="chat" id="chat"></div>
     <div class="card reply-box" id="acBox">
       <div id="acSug" class="sugs" hidden></div>
@@ -156,6 +197,11 @@ function openAiChat(session) {
   `);
   $("#acBack").onclick = () => { stopRecognition(); if (window.speechSynthesis) speechSynthesis.cancel(); stopAudio(); convoView(); };
   $("#acEnd").onclick = aiChatSummary;
+  $("#acProv").onchange = e => {
+    session.cfg.provider = e.target.value;
+    state.aiChatCfg = { ...(state.aiChatCfg || {}), provider: e.target.value }; save();
+    toast(tr(`Đã chuyển sang ${aiProvName(e.target.value)} — trò chuyện tiếp bình thường`, `Switched to ${aiProvName(e.target.value)} — just keep talking`));
+  };
   const send = () => { const v = $("#acText").value.trim(); if (v) { $("#acText").value = ""; acSend(v); } };
   $("#acSend").onclick = send;
   $("#acText").onkeydown = e => { if (e.key === "Enter") send(); };
@@ -262,7 +308,7 @@ async function acRequest(starter, first = false, picked = false) {
     msgs = [...msgs.slice(0, 2), ...tail];
   }
   try {
-    const raw = await aiCall({ system: acSystem(me.s.cfg), messages: msgs, maxTokens: 1500 });
+    const raw = await aiCall({ system: acSystem(me.s.cfg), messages: msgs, maxTokens: 1500, provider: me.s.cfg.provider || "claude" });
     if (ac !== me) return;
     typing.remove();
     if (starter) me.s.msgs.push({ role: "user", content: starter, hidden: true });
@@ -355,7 +401,8 @@ async function aiChatSummary() {
     const out = await aiCall({
       system: "You are a warm, encouraging English speaking coach for Vietnamese learners. Write your feedback in Vietnamese (keep English examples in English). Be specific and concise. Use plain text with short lines; mark section titles with **double asterisks**.",
       messages: [{ role: "user", content: `Here is a practice conversation (learner level: ${AC_LEVELS[me.s.cfg.level].how}).\n\n${lines.join("\n")}\n\nGive feedback on the learner's English only, with these sections:\n**Điểm nói: x/10**\n**Điểm tốt** (1–3 points)\n**Lỗi cần sửa** (each: what they said → better version — short reason; at most 5, skip if none)\n**Từ / mẫu câu hay nên học** (3–5 useful phrases from or for this conversation, with Vietnamese meaning)\n**Lời khuyên** (one sentence)` }],
-      maxTokens: 3000
+      maxTokens: 3000,
+      provider: me.s.cfg.provider || "claude"
     });
     if (ac !== me) return;
     box.innerHTML = `<b>🏁 ${tr("Nhận xét của AI", "AI feedback")}</b><div class="ac-sum-body">${esc(out).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>")}</div>

@@ -26,9 +26,34 @@ Translate the latest utterance into the target language so it sounds the way a f
 
 Reply with only the translation: no quotation marks, notes, explanations or alternatives.`;
 
-function getAiKey() { try { return localStorage.getItem(AI_KEY_STORE) || ""; } catch (e) { return ""; } }
-function setAiKey(k) { try { k ? localStorage.setItem(AI_KEY_STORE, k) : localStorage.removeItem(AI_KEY_STORE); } catch (e) { /* bỏ qua */ } aiClientCache = null; }
-const aiEnabled = () => !!getAiKey();
+/* ---------- Các công cụ AI có thể chọn (Trò chuyện tự do) ----------
+   model: tên model mặc định — người dùng sửa được trong app khi nhà cung cấp đổi tên */
+const AI_PROVIDERS = {
+  claude: { name: "Claude", by: "Anthropic", icon: "🟠", model: AI_MODEL, keyRe: /^sk-ant-/, keyPh: "sk-ant-…",
+    url: "https://platform.claude.com/settings/keys", host: "platform.claude.com", free: false,
+    note: E("Trò chuyện tự nhiên, sửa lỗi kỹ. Trả phí theo lượt.", "Very natural, careful corrections. Pay per use.") },
+  openai: { name: "ChatGPT", by: "OpenAI", icon: "🟢", model: "gpt-4o-mini", keyRe: /^sk-/, keyPh: "sk-…",
+    url: "https://platform.openai.com/api-keys", host: "platform.openai.com", free: false,
+    endpoint: "https://api.openai.com/v1/chat/completions", maxField: "max_completion_tokens",
+    note: E("Khoá API riêng (khác tài khoản ChatGPT Plus). Trả phí theo lượt.", "Needs an API key (separate from ChatGPT Plus). Pay per use.") },
+  gemini: { name: "Gemini", by: "Google", icon: "🔵", model: "gemini-2.5-flash", keyRe: /^AIza/, keyPh: "AIza…",
+    url: "https://aistudio.google.com/apikey", host: "aistudio.google.com", free: true,
+    note: E("Có gói miễn phí (giới hạn số lượt mỗi ngày). Lấy khoá bằng tài khoản Google.", "Free tier (daily limits). Get a key with a Google account.") },
+  groq: { name: "Groq", by: "Llama", icon: "⚡", model: "llama-3.3-70b-versatile", keyRe: /^gsk_/, keyPh: "gsk_…",
+    url: "https://console.groq.com/keys", host: "console.groq.com", free: true,
+    endpoint: "https://api.groq.com/openai/v1/chat/completions", maxField: "max_tokens",
+    note: E("Rất nhanh, có gói miễn phí. Sửa lỗi kém kỹ hơn một chút.", "Very fast, free tier. Corrections a bit less careful.") },
+  openrouter: { name: "OpenRouter", by: E("nhiều AI", "many AIs"), icon: "🌐", model: "openrouter/auto", keyRe: /^sk-or-/, keyPh: "sk-or-…",
+    url: "https://openrouter.ai/keys", host: "openrouter.ai", free: false,
+    endpoint: "https://openrouter.ai/api/v1/chat/completions", maxField: "max_tokens",
+    note: E("Một khoá dùng được hàng trăm model (DeepSeek, Mistral, Qwen…). Gõ tên model muốn dùng.", "One key for hundreds of models (DeepSeek, Mistral, Qwen…). Type the model name you want.") }
+};
+const aiKeyStore = p => (p === "claude" ? AI_KEY_STORE : AI_KEY_STORE + "-" + p);
+function getAiKey(p = "claude") { try { return localStorage.getItem(aiKeyStore(p)) || ""; } catch (e) { return ""; } }
+function setAiKey(k, p = "claude") { try { k ? localStorage.setItem(aiKeyStore(p), k) : localStorage.removeItem(aiKeyStore(p)); } catch (e) { /* bỏ qua */ } if (p === "claude") aiClientCache = null; }
+const aiEnabled = (p = "claude") => !!getAiKey(p);
+const aiProvName = p => { const v = AI_PROVIDERS[p] || AI_PROVIDERS.claude; return `${v.icon} ${v.name}`; };
+function aiModel(p) { return ((state.aiModels || {})[p] || "").trim() || AI_PROVIDERS[p].model; }
 
 let aiSdk = null, aiClientCache = null;
 async function aiClient() {
@@ -56,8 +81,9 @@ Translate this ${LANG_NAME[from]} utterance into ${LANG_NAME[to]}:
   return aiCall({ system: AI_SYSTEM, messages: [{ role: "user", content: prompt }] });
 }
 
-/** Gọi Claude, trả về chữ. Lỗi được đổi thành AiError có thông báo dễ hiểu. */
-async function aiCall({ system, messages, maxTokens = 4000, effort = "low" }) {
+/** Gọi AI (mặc định Claude), trả về chữ. Lỗi được đổi thành AiError có thông báo dễ hiểu. */
+async function aiCall({ system, messages, maxTokens = 4000, effort = "low", provider = "claude" }) {
+  if (provider !== "claude" && AI_PROVIDERS[provider]) return aiCallHttp(provider, { system, messages, maxTokens });
   const { Anthropic, client } = await aiClient();
   try {
     const res = await client.beta.messages.create({
@@ -85,28 +111,82 @@ async function aiCall({ system, messages, maxTokens = 4000, effort = "low" }) {
 }
 class AiError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 
+/** Gọi ChatGPT / Groq / OpenRouter (cùng kiểu OpenAI) hoặc Gemini qua HTTP. */
+async function aiCallHttp(p, { system, messages, maxTokens }) {
+  const v = AI_PROVIDERS[p], key = getAiKey(p), model = aiModel(p);
+  if (!key) throw new AiError("auth", tr(`Chưa có khoá API ${v.name}`, `No ${v.name} API key yet`));
+  let url, headers = { "Content-Type": "application/json" }, body;
+  if (p === "gemini") {
+    url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    headers["x-goog-api-key"] = key;
+    body = {
+      systemInstruction: { parts: [{ text: system }] },
+      contents: messages.map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] }))
+    };
+  } else {
+    url = v.endpoint;
+    headers.Authorization = "Bearer " + key;
+    if (p === "openrouter") headers["X-Title"] = "Hoc Tieng Anh";
+    body = { model, messages: [{ role: "system", content: system }, ...messages], [v.maxField]: maxTokens };
+  }
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 60_000);
+  let res, data;
+  try {
+    res = await fetch(url, { method: "POST", headers, body: JSON.stringify(body), signal: ctl.signal });
+    data = await res.json().catch(() => ({}));
+  } catch (e) {
+    throw new AiError("network", tr(`Không kết nối được tới ${v.name}`, `Could not reach ${v.name}`));
+  } finally { clearTimeout(timer); }
+  if (!res.ok) {
+    const msg = String((data.error && (data.error.message || data.error)) || "").slice(0, 140);
+    if (res.status === 401 || (res.status === 400 && /api key/i.test(msg))) throw new AiError("auth", tr(`Khoá API ${v.name} không đúng hoặc đã bị thu hồi`, `The ${v.name} API key is wrong or revoked`));
+    if (res.status === 403) throw new AiError("auth", tr(`Khoá ${v.name} không có quyền dùng model “${model}”`, `This ${v.name} key can't use the model “${model}”`));
+    if (res.status === 404) throw new AiError("model", tr(`Không tìm thấy model “${model}” — sửa tên model trong phần chọn công cụ AI`, `Model “${model}” not found — fix the model name in the AI tool settings`));
+    if (res.status === 402) throw new AiError("rate", tr(`Tài khoản ${v.name} hết tiền / hết hạn mức`, `Your ${v.name} account is out of credit`));
+    if (res.status === 429) throw new AiError("rate", tr(`${v.name}: quá nhiều yêu cầu hoặc hết lượt miễn phí, thử lại sau`, `${v.name}: too many requests or free quota used up — try again later`));
+    throw new AiError("api", `${tr("Lỗi", "Error")} ${v.name} (${res.status})${msg ? ": " + msg : ""}`);
+  }
+  let out = "";
+  if (p === "gemini") {
+    const c = (data.candidates || [])[0];
+    if (!c && data.promptFeedback && data.promptFeedback.blockReason) throw new AiError("refusal", tr("AI từ chối trả lời nội dung này", "The AI declined to answer this"));
+    out = c && c.content && c.content.parts ? c.content.parts.map(x => x.text || "").join("") : "";
+  } else {
+    const c = (data.choices || [])[0];
+    out = c && c.message ? c.message.content || "" : "";
+  }
+  out = out.replace(/<think>[\s\S]*?<\/think>/g, "").trim(); // bỏ phần “suy nghĩ” của một số model
+  if (!out) throw new AiError("empty", tr("AI không trả lời", "The AI returned nothing"));
+  return out;
+}
+
 /* ---------- Ô nhập khoá API (dùng ở Phiên dịch và Trò chuyện với AI) ---------- */
-function aiKeyHTML() {
+function aiKeyHTML(p = "claude") {
+  const v = AI_PROVIDERS[p];
   return `
-    <label class="muted" style="font-size:13px">${tr("Khoá API Claude", "Claude API key")}
-      <input type="password" id="aiKey" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
+    <label class="muted" style="font-size:13px">${tr("Khoá API", "API key")} ${v.name}
+      <input type="password" id="aiKey" placeholder="${v.keyPh}" autocomplete="off" spellcheck="false">
     </label>
     <button class="btn primary" id="aiSave">${tr("Lưu & bật", "Save & turn on")}</button>
     <p class="muted" style="font-size:12px;margin:0">
-      ${tr("Lấy khoá tại", "Get a key at")} <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a> ${tr("(cần nạp tiền, tính phí theo lượt dùng — mỗi câu ngắn chỉ vài phần nghìn đô-la).", "(prepaid credit, billed per use — a short sentence costs a fraction of a cent).")}
+      ${tr("Lấy khoá tại", "Get a key at")} <a href="${v.url}" target="_blank" rel="noopener">${v.host}</a>
+      ${v.free ? tr("(có gói miễn phí, giới hạn số lượt).", "(free tier with limits).") : tr("(cần nạp tiền, tính phí theo lượt dùng — mỗi câu ngắn chỉ vài phần nghìn đô-la).", "(prepaid credit, billed per use — a short sentence costs a fraction of a cent).")}
       ${tr("Khoá chỉ lưu trên thiết bị này, không có trong file sao lưu. Không dùng app trên máy người khác khi đã lưu khoá.", "The key is stored only on this device and is not in backups. Don't save your key on someone else's device.")}
     </p>`;
 }
-function bindAiKey(onChange) {
+function bindAiKey(onChange, p = "claude") {
   if (!$("#aiSave")) return;
+  const v = AI_PROVIDERS[p];
   $("#aiSave").onclick = async () => {
     const k = $("#aiKey").value.trim();
-    if (!/^sk-ant-/.test(k)) { toast(tr("Khoá API thường bắt đầu bằng sk-ant-", "API keys usually start with sk-ant-")); return; }
-    setAiKey(k);
+    if (!v.keyRe.test(k)) { toast(tr(`Khoá API ${v.name} thường bắt đầu bằng ${v.keyPh.replace("…", "")}`, `${v.name} API keys usually start with ${v.keyPh.replace("…", "")}`)); return; }
+    setAiKey(k, p);
     $("#aiSave").disabled = true; $("#aiSave").textContent = tr("Đang kiểm tra…", "Checking…");
-    try { await aiTranslate("Xin chào", "vi", "en"); toast(tr("Đã bật AI ✔", "AI is on ✔")); onChange(); }
-    catch (e) {
-      if (e.code === "auth") { setAiKey(""); toast(e.message); onChange(); }
+    try {
+      await aiCall({ provider: p, system: "Reply with the single word OK.", messages: [{ role: "user", content: "Hi" }], maxTokens: 200 });
+      toast(tr(`Đã bật ${v.name} ✔`, `${v.name} is on ✔`)); onChange();
+    } catch (e) {
+      if (e.code === "auth") { setAiKey("", p); toast(e.message); onChange(); }
       else { toast(e.message + tr(" — khoá vẫn được lưu", " — the key is still saved")); onChange(); }
     }
   };

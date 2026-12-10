@@ -56,7 +56,11 @@ Bấm nút **VI / EN** ở góc trang chủ (hoặc thanh bên trên máy tính)
 
 ## Trò chuyện tự do với AI
 
-Trong mục **Giao tiếp**, bấm **✨ Bắt đầu trò chuyện** (cần khoá API Claude, tính phí theo lượt).
+Trong mục **Giao tiếp**, bấm **✨ Bắt đầu trò chuyện**, rồi chọn công cụ AI và nhập khoá API của công cụ đó:
+- **Claude** (Anthropic) và **ChatGPT** (OpenAI): trả phí theo lượt.
+- **Gemini** (Google, lấy khoá tại aistudio.google.com) và **Groq**: có gói miễn phí, giới hạn số lượt.
+- **OpenRouter**: một khoá dùng được nhiều model; gõ tên model muốn dùng.
+Mỗi công cụ có khoá riêng, chỉ lưu trên thiết bị. Tên model sửa được khi nhà cung cấp đổi tên. Có thể đổi công cụ ngay giữa cuộc trò chuyện (ô chọn dưới tên nhân vật).
 - Chọn người nói chuyện (bạn mới, giáo viên, khách du lịch, đồng nghiệp, nhân viên nhà hàng / cửa hàng, nhà tuyển dụng, bác sĩ), chủ đề và mức độ.
 - Nói (🎤 EN) hoặc gõ bất cứ điều gì; không biết nói thì bấm **VI** và nói tiếng Việt — AI chỉ cách nói bằng tiếng Anh.
 - AI đáp lại tự nhiên và đọc to; mỗi câu của bạn được sửa nhẹ nhàng kèm giải thích; có nút Dịch, 💡 Gợi ý trả lời.
