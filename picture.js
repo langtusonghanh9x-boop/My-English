@@ -86,20 +86,21 @@ function picView() {
     </div>
     <p class="sub">${tr("Cấp độ", "Level")}: <b>${lv.icon} ${T(lv.name)}</b> (${T(lv.age)}) · <a href="#" id="chgLv">${tr("Đổi cấp độ", "Change level")}</a></p>
 
-    <h2>${tr("Chọn chủ đề", "Choose a topic")}</h2>
+    <h2>${tr("Chọn chủ đề", "Choose a topic")} <small class="muted" style="font-weight:400;font-size:13px">— ${tr("chạm là vào học ngay", "tap to start learning")}</small></h2>
     <div class="topic-grid">
       <button class="card topic ${state.picTopic === "all" ? "active" : ""}" data-topic="all"><span>🌟</span><b>${tr("Tất cả", "All")}</b></button>
       ${topics.map(t => `<button class="card topic ${state.picTopic === t.name ? "active" : ""}" data-topic="${esc(t.name)}"><span>${t.icon}</span><b>${esc(topicLabel(t.name))}</b><small>${t.words.length} ${tr("từ", "words")}</small></button>`).join("")}
       ${myCount ? `<button class="card topic ${state.picTopic === "Của tôi" ? "active" : ""}" data-topic="Của tôi"><span>📌</span><b>${topicLabel("Của tôi")}</b><small>${myCount} ${tr("từ", "words")}</small></button>` : ""}
     </div>
 
-    <h2>${tr("Chọn trò chơi", "Choose a game")}</h2>
+    <h2>${tr("Chọn trò chơi", "Choose a game")} <small class="muted" style="font-weight:400;font-size:13px">— ${state.picTopic === "all" ? tr("tất cả chủ đề", "all topics") : esc(topicLabel(state.picTopic))}</small></h2>
     <div class="modes">
       ${GAMES.filter(g => g.min <= state.level).map(g => `<button class="card mode" data-game="${g.id}"><span class="ic">${g.icon}</span><b>${T(g.name)}</b><span>${T(g.desc)}</span></button>`).join("")}
     </div>
   `);
   $("#chgLv").onclick = e => { e.preventDefault(); pickLevel(); };
-  document.querySelectorAll("[data-topic]").forEach(b => b.onclick = () => { state.picTopic = b.dataset.topic; save(); picView(); });
+  // Chạm chủ đề là vào học ngay (Xem & học); trong trò chơi có thanh đổi trò nhanh
+  document.querySelectorAll("[data-topic]").forEach(b => b.onclick = () => { state.picTopic = b.dataset.topic; save(); startGame("learn"); });
   document.querySelectorAll("[data-game]").forEach(b => b.onclick = () => startGame(b.dataset.game));
 }
 
@@ -122,19 +123,27 @@ function pickLevel() {
 }
 
 function startGame(id) {
-  if (picPool().length < 4) { toast(tr("Chủ đề này chưa đủ từ, hãy chọn chủ đề khác", "Not enough words in this topic — pick another one")); return; }
-  ({ learn: gLearn, listen: gListen, memory: gMemory, what: gWhat, spell: gSpell })[id]();
+  if (picPool().length < 4) { toast(tr("Chủ đề này chưa đủ từ, hãy chọn chủ đề khác", "Not enough words in this topic — pick another one")); state.picTopic = "all"; save(); picView(); return; }
+  ({ learn: gLearn, listen: picListenGame, memory: gMemory, what: gWhat, spell: gSpell })[id]();
 }
 
 function gameHeader(title, progress) {
+  const t = PIC_TOPICS.find(x => x.name === state.picTopic);
+  const tIcon = state.picTopic === "all" ? "🌟" : state.picTopic === "Của tôi" ? "📌" : t ? t.icon : "";
+  const tName = state.picTopic === "all" ? tr("Tất cả", "All") : topicLabel(state.picTopic);
   return `
-    <div class="row" style="justify-content:space-between;margin-bottom:12px">
-      <button class="btn icon" id="backPic">← ${tr("Quay lại", "Back")}</button>
+    <div class="row" style="justify-content:space-between;margin-bottom:10px;flex-wrap:nowrap">
+      <button class="btn icon" id="backPic">← ${tr("Chủ đề", "Topics")}</button>
+      <b class="game-topic">${tIcon} ${esc(tName)}</b>
       <span class="stars">⭐ <b class="star-count">${state.stars || 0}</b></span>
     </div>
+    <div class="chips game-sw">${GAMES.filter(g => g.min <= state.level).map(g => `<button class="chip ${title.startsWith(g.icon) ? "active" : ""}" data-sw="${g.id}">${g.icon} ${T(g.name)}</button>`).join("")}</div>
     <div class="row" style="justify-content:space-between"><h1 style="font-size:20px">${title}</h1><span class="muted">${progress || ""}</span></div>`;
 }
-function bindBack() { $("#backPic").onclick = () => { pg = {}; if (window.speechSynthesis) speechSynthesis.cancel(); picView(); }; }
+function bindBack() {
+  $("#backPic").onclick = () => { pg = {}; if (window.speechSynthesis) speechSynthesis.cancel(); picView(); };
+  document.querySelectorAll("[data-sw]").forEach(b => b.onclick = () => { if (window.speechSynthesis) speechSynthesis.cancel(); startGame(b.dataset.sw); });
+}
 
 function finish(score, total, again) {
   const pct = total ? score / total : 1;
@@ -158,12 +167,13 @@ function praise() { speak(PRAISE[Math.floor(Math.random() * PRAISE.length)]); }
 
 // Chọn ngẫu nhiên các đáp án sai, không trùng từ với đáp án đúng
 function distractors(w, pool, n) {
-  const seen = new Set([w.en.toLowerCase()]);
+  // không trùng từ và không trùng hình (để không có 2 đáp án trông giống nhau)
+  const seen = new Set([w.en.toLowerCase()]), pics = new Set([w.img || w.pic]);
   const out = [];
   for (const x of shuffle(pool)) {
     if (out.length >= n) break;
-    if (seen.has(x.en.toLowerCase())) continue;
-    seen.add(x.en.toLowerCase()); out.push(x);
+    if (seen.has(x.en.toLowerCase()) || pics.has(x.img || x.pic)) continue;
+    seen.add(x.en.toLowerCase()); pics.add(x.img || x.pic); out.push(x);
   }
   return out;
 }
@@ -194,14 +204,14 @@ function drawLearn() {
     else finish(Math.floor(pg.list.length / 5), 0, gLearn);
   };
   // Thêm gợi ý chủ đề để ảnh đúng nghĩa hơn (vd: "hamburger" → món ăn, không phải thành phố Hamburg)
-  const HINT = { "Con vật": "animal", "Trái cây": "fruit", "Đồ ăn": "food", "Xe cộ": "vehicle", "Quần áo": "clothing", "Địa điểm": "building" };
+  const HINT = { "Con vật": "animal", "Động vật biển": "sea animal", "Trái cây": "fruit", "Rau củ": "vegetable", "Đồ ăn": "food", "Đồ uống": "drink", "Xe cộ": "vehicle", "Quần áo": "clothing", "Địa điểm": "building", "Nhạc cụ": "instrument", "Công nghệ": "device" };
   if ($("#realPh")) $("#realPh").onclick = () => { $("#realPh").remove(); loadPhotos(`${w.en} ${HINT[w.topic] || ""}`.trim(), $("#photos")); };
 }
 
 /* ---------- 2. Nghe & chọn hình ---------- */
-function gListen() { pg = { list: shuffle(picPool()).slice(0, 10), i: 0, score: 0 }; drawListen(); }
+function picListenGame() { pg = { list: shuffle(picPool()).slice(0, 10), i: 0, score: 0 }; drawListen(); }
 function drawListen() {
-  if (pg.i >= pg.list.length) return finish(pg.score, pg.list.length, gListen);
+  if (pg.i >= pg.list.length) return finish(pg.score, pg.list.length, picListenGame);
   const pool = picPool();
   const w = pg.list[pg.i];
   const opts = shuffle([w, ...distractors(w, pool, lvl().opts - 1)]);

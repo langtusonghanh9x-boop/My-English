@@ -541,3 +541,6 @@ body[data-age="1"] .hero-title { font-size: 28px; }
 .ac-badge.on { background: var(--good-soft); color: var(--good); font-weight: 600; }
 .ac-badge.free { background: var(--primary-soft); color: var(--primary); }
 .ac-prov-sel { width: auto; padding: 2px 8px; font-size: 13px; min-height: 0; border-radius: 999px; }
+.game-topic { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.game-sw { margin-bottom: 10px; }
+.game-sw .chip { white-space: nowrap; font-size: 13px; }

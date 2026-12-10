@@ -14,7 +14,9 @@ const TOPIC_EN = {
   "Chào hỏi": "Greetings", "Gia đình": "Family", "Đồ ăn": "Food", "Công việc": "Work", "Du lịch": "Travel",
   "Cảm xúc": "Feelings", "Của tôi": "My words", "Con vật": "Animals", "Trái cây": "Fruit", "Màu sắc": "Colors",
   "Số đếm": "Numbers", "Cơ thể": "Body", "Xe cộ": "Vehicles", "Thiên nhiên": "Nature", "Đồ dùng học tập": "School things",
-  "Quần áo": "Clothes", "Trong nhà": "At home", "Hoạt động": "Activities", "Nghề nghiệp": "Jobs", "Địa điểm": "Places"
+  "Quần áo": "Clothes", "Trong nhà": "At home", "Hoạt động": "Activities", "Nghề nghiệp": "Jobs", "Địa điểm": "Places",
+  "Động vật biển": "Sea animals", "Rau củ": "Vegetables", "Đồ uống": "Drinks", "Đồ chơi": "Toys",
+  "Thời tiết": "Weather & seasons", "Nhạc cụ": "Music", "Công nghệ": "Technology", "Sức khỏe": "Health"
 };
 const topicLabel = n => (uiLang === "en" ? TOPIC_EN[n] || n : n);
 
