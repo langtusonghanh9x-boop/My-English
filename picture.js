@@ -117,7 +117,7 @@ function pickLevel() {
         </button>`).join("")}
     </div>`);
   document.querySelectorAll("[data-lv]").forEach(b => b.onclick = () => {
-    state.level = +b.dataset.lv; state.picTopic = "all"; save(); picView();
+    setAge(+b.dataset.lv); picView();
   });
 }
 

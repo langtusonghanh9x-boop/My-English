@@ -461,3 +461,73 @@ html[lang="vi"] .lang-switch [data-lang="vi"], html[lang="en"] .lang-switch [dat
 #acMicVi { padding: 0 12px; }
 .ac-summary { line-height: 1.6; font-size: 15px; }
 .ac-sum-body { margin-top: 8px; }
+
+/* =========================================================
+   GIAO DIỆN THEO LỨA TUỔI  (body[data-age] = 1 Bé, 2 Thiếu nhi, 3 Người lớn)
+   ========================================================= */
+/* Bé: màu cam ấm, bo tròn, chữ to */
+body[data-age="1"] {
+  --primary: #f97316; --primary-soft: #ffedd5; --bg: #fff8ee; --radius: 24px;
+  font-family: "Comic Sans MS", "Chalkboard SE", "Baloo 2", system-ui, sans-serif; font-size: 18px;
+}
+/* Thiếu nhi: xanh ngọc tươi, vui mắt */
+body[data-age="2"] { --primary: #0891b2; --primary-soft: #cffafe; --bg: #f1fbfd; --radius: 20px; }
+@media (prefers-color-scheme: dark) {
+  body[data-age="1"] { --primary: #fb923c; --primary-soft: #43260f; --bg: #1a140f; }
+  body[data-age="2"] { --primary: #22d3ee; --primary-soft: #0f3640; --bg: #0e171b; }
+}
+body[data-age="1"] .btn, body[data-age="1"] .chip { border-radius: 999px; }
+body[data-age="1"] .nav button { font-size: 11px; }
+body[data-age="1"] .nav button .ic { font-size: 24px; }
+
+/* Ô chọn lứa tuổi */
+.age-card { border: 2px solid transparent; }
+.age-c1 .lv-icon { background: #ffedd5; } .age-c2 .lv-icon { background: #cffafe; } .age-c3 .lv-icon { background: #e0e7ff; }
+.age-card .lv-icon { width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 6px; }
+.age-card small { line-height: 1.4; }
+
+/* Hàng trên cùng trang chủ */
+.home-top { justify-content: space-between; margin-bottom: 12px; flex-wrap: nowrap; }
+.age-chip { cursor: pointer; font-weight: 600; }
+
+/* Lời chào + đồng hồ: nền đổi theo buổi */
+.hero { display: flex; gap: 14px; align-items: center; padding: 18px; border-radius: var(--radius); color: #fff; margin-bottom: 14px; position: relative; overflow: hidden; }
+.hero-morning   { background: linear-gradient(135deg, #f59e0b, #f97316 55%, #ec4899); }
+.hero-afternoon { background: linear-gradient(135deg, #0ea5e9, #06b6d4 55%, #10b981); }
+.hero-evening   { background: linear-gradient(135deg, #7c3aed, #db2777 60%, #f97316); }
+.hero-night     { background: linear-gradient(135deg, #0f172a, #312e81 60%, #4c1d95); }
+.hero-ic { font-size: 52px; line-height: 1; filter: drop-shadow(0 2px 6px rgba(0,0,0,.2)); }
+.hero-title { margin: 0; font-size: 24px; color: #fff; }
+.hero-sub { font-size: 14px; opacity: .95; margin-top: 2px; }
+.hero-clock { margin-top: 8px; font-size: 13px; opacity: .95; }
+.hero-clock b { font-size: 22px; font-variant-numeric: tabular-nums; margin-right: 6px; letter-spacing: .5px; }
+.hero-clock .sec { font-size: 14px; opacity: .75; }
+.hero-say { position: absolute; top: 10px; right: 10px; background: rgba(255,255,255,.22) !important; border: 0 !important; color: #fff !important; }
+.hero .grow { min-width: 0; padding-right: 30px; }
+.hero-clock span:not(.sec) { text-transform: capitalize; }
+
+/* Trang chủ của Bé: ô to, nhiều màu */
+body[data-age="1"] .hero-ic { font-size: 64px; animation: bob 2.4s ease-in-out infinite; }
+body[data-age="1"] .hero-title { font-size: 28px; }
+@keyframes bob { 50% { transform: translateY(-6px) rotate(-4deg); } }
+.kid-badges { display: flex; gap: 10px; margin-bottom: 14px; }
+.kid-badge { flex: 1; text-align: center; background: var(--card); border-radius: 999px; padding: 10px; font-size: 17px; box-shadow: var(--shadow); }
+.kid-badge b { font-size: 22px; }
+.kid-tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+.kid-tile { border: 0; cursor: pointer; border-radius: 28px; padding: 22px 10px; display: flex; flex-direction: column; align-items: center; gap: 8px; color: #fff; font-size: 20px; box-shadow: 0 6px 0 rgba(0,0,0,.15); transition: transform .1s; }
+.kid-tile:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.15); }
+.kid-tile .ic { font-size: 56px; line-height: 1; }
+.kid-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.c1 { --tile: #f97316; } .c2 { --tile: #8b5cf6; } .c3 { --tile: #10b981; } .c4 { --tile: #ec4899; } .c5 { --tile: #0ea5e9; }
+.c6 { --tile: #6366f1; } .c7 { --tile: #f59e0b; } .c8 { --tile: #14b8a6; } .c9 { --tile: #ef4444; } .c10 { --tile: #84cc16; }
+.kid-tile { background: var(--tile); }
+
+/* Thiếu nhi: ô chế độ có viền màu */
+.modes.fun .mode { border-top: 5px solid var(--tile); }
+.modes.fun .mode .ic { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: color-mix(in srgb, var(--tile) 18%, transparent); }
+.big-cta { margin-top: 14px; min-height: 56px; font-size: 18px; }
+
+/* Người lớn: 4 ô số liệu */
+.stats4 { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 480px) { .stats4 { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 380px) { .hero-title { font-size: 20px; } .hero-ic { font-size: 40px; } }

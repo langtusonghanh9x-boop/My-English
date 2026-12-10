@@ -62,3 +62,13 @@ Trong mục **Giao tiếp**, bấm **✨ Bắt đầu trò chuyện** (cần kho
 - AI đáp lại tự nhiên và đọc to; mỗi câu của bạn được sửa nhẹ nhàng kèm giải thích; có nút Dịch, 💡 Gợi ý trả lời.
 - **🔁 Rảnh tay**: AI nói xong tự nghe bạn nói, cứ thế nói qua lại như gọi điện.
 - **🏁 Kết thúc & nhận xét**: chấm điểm nói, lỗi cần sửa, mẫu câu nên học.
+
+## Giao diện theo lứa tuổi
+
+Lần đầu mở app sẽ hỏi lứa tuổi (và tên, không bắt buộc). Đổi bất cứ lúc nào bằng nút lứa tuổi ở góc trên trang chủ.
+- **Bé (3–7)**: màu cam ấm, chữ to, ô bấm to nhiều màu, chỉ 5 hoạt động dễ.
+- **Thiếu nhi (8–12)**: màu xanh ngọc, sao thưởng, chuỗi ngày học, đủ các chế độ.
+- **Người lớn**: gọn gàng, nhiều số liệu (tiến độ, độ chính xác, từ đến hạn ôn).
+
+Lứa tuổi cũng đặt sẵn cấp độ cho Học qua hình, Kiểm tra và Trò chuyện với AI.
+Lời chào trên trang chủ chạy theo giờ của máy đang mở app: sáng / trưa / chiều / tối / khuya, kèm đồng hồ và ngày; sang buổi mới tự đổi lời chào và màu nền.

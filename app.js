@@ -191,6 +191,7 @@ function go(name) {
   $("#view").className = "";
   pg = {}; // huỷ ván chơi hình ảnh đang dở
   tst = null; // huỷ bài kiểm tra đang xem
+  clearInterval(homeTimer); // dừng đồng hồ trang chủ
   document.body.classList.remove("printing");
   cv = null; // huỷ hội thoại đang dở
   ac = null; // huỷ trò chuyện AI đang mở
@@ -202,58 +203,12 @@ function go(name) {
 document.querySelectorAll(".nav button[data-view]").forEach(b => b.onclick = () => go(b.dataset.view));
 const render = html => { $("#view").innerHTML = html; };
 applyUiLang();
+applyAge();
 
 /* =========================================================
    TRANG CHỦ
    ========================================================= */
-function home() {
-  const all = allWords();
-  const learned = all.filter(isLearned).length;
-  const due = all.filter(isDue).length;
-  const acc = state.stats.answered ? Math.round(state.stats.correct / state.stats.answered * 100) : 0;
-  const hour = new Date().getHours();
-  const greet = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-
-  render(`
-    <div class="row" style="justify-content:space-between;align-items:flex-start">
-      <h1>${greet}! 👋</h1>
-      ${langSwitchHTML()}
-    </div>
-    <p class="sub">${tr("Mỗi ngày một chút — kiên trì là chìa khoá.", "A little every day — consistency is the key.")}</p>
-
-    <div class="stats">
-      <div class="card stat"><b>🔥 ${currentStreak()}</b><span>${tr("ngày liên tiếp", "day streak")}</span></div>
-      <div class="card stat"><b>${learned}</b><span>${tr("từ đã học", "words learned")}</span></div>
-      <div class="card stat"><b>${acc}%</b><span>${tr("trả lời đúng", "correct")}</span></div>
-    </div>
-
-    <div class="card" style="margin-top:12px">
-      <div class="row" style="justify-content:space-between;margin-bottom:8px">
-        <b>${tr("Tiến độ", "Progress")}</b><span class="muted">${learned}/${all.length} ${tr("từ", "words")}</span>
-      </div>
-      <div class="progress"><div style="width:${all.length ? learned / all.length * 100 : 0}%"></div></div>
-      <button class="btn primary block" style="margin-top:14px" id="startBtn">
-        ${due ? tr(`Ôn ${due} từ đến hạn`, `Review ${due} due words`) : tr("Học từ mới", "Learn new words")} →
-      </button>
-    </div>
-
-    <h2>${tr("Chế độ luyện tập", "Practice modes")}</h2>
-    <div class="modes">
-      <button class="card mode" data-go="pics"><span class="ic">🖼️</span><b>${tr("Học qua hình", "Learn with pictures")}</b><span>${tr("Trò chơi cho bé đến người lớn", "Games for kids to adults")}</span></button>
-      <button class="card mode" data-go="tests"><span class="ic">📝</span><b>${tr("Kiểm tra", "Tests")}</b><span>${tr("Đề ngẫu nhiên theo cấp độ, có đáp án & giải thích, in được", "Random tests by level, with answers & explanations, printable")}</span></button>
-      <button class="card mode" data-go="convo"><span class="ic">💬</span><b>${tr("Giao tiếp", "Conversation")}</b><span>${tr("Nói chuyện qua lại theo tình huống", "Talk back and forth in real situations")}</span></button>
-      <button class="card mode" data-go="interp"><span class="ic">🔁</span><b>${tr("Phiên dịch", "Interpreter")}</b><span>${tr("Nói Việt ↔ Anh, app dịch và đọc to", "Speak VI ↔ EN, the app translates aloud")}</span></button>
-      <button class="card mode" data-go="dict"><span class="ic">📖</span><b>${tr("Tra từ điển", "Dictionary")}</b><span>${tr("Tra mọi từ Anh ↔ Việt", "Look up any word EN ↔ VI")}</span></button>
-      <button class="card mode" data-go="cards"><span class="ic">🃏</span><b>${tr("Thẻ nhớ", "Flashcards")}</b><span>${tr("Lật thẻ, ôn tập ngắt quãng", "Flip cards, spaced repetition")}</span></button>
-      <button class="card mode" data-go="quiz"><span class="ic">✅</span><b>${tr("Trắc nghiệm", "Quiz")}</b><span>${tr("10 câu chọn nghĩa đúng", "10 multiple-choice questions")}</span></button>
-      <button class="card mode" data-go="listen"><span class="ic">🎧</span><b>${tr("Nghe viết", "Dictation")}</b><span>${tr("Nghe và gõ lại từ", "Listen and type the word")}</span></button>
-      <button class="card mode" data-go="speak"><span class="ic">🎤</span><b>${tr("Phát âm", "Pronunciation")}</b><span>${tr("Nói và được chấm điểm", "Speak and get a score")}</span></button>
-      <button class="card mode" data-go="words"><span class="ic">📚</span><b>${tr("Từ vựng", "Word list")}</b><span>${tr("Xem & thêm từ của bạn", "Browse & add your words")}</span></button>
-    </div>
-  `);
-  $("#startBtn").onclick = () => go("cards");
-  document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
-}
+// home() nằm trong home.js (giao diện theo lứa tuổi)
 
 /* =========================================================
    THẺ NHỚ (Flashcards + Leitner)
