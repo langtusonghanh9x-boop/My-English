@@ -182,7 +182,7 @@ function topicSelect(onChange) {
 if (state.topic !== "all" && !topicNames().includes(state.topic)) state.topic = "all";
 
 /* ---------- Điều hướng ---------- */
-const views = { home, dict: dictView, pics: picView, convo: convoView, tests: testsView, interp: interpView, cards, quiz, listen, speakView, words };
+const views = { home, lesson: lessonView, dict: dictView, pics: picView, convo: convoView, tests: testsView, interp: interpView, cards, quiz, listen, speakView, words };
 const viewAlias = { speak: "speakView" };
 function go(name) {
   if (window.speechSynthesis) speechSynthesis.cancel();
@@ -193,6 +193,7 @@ function go(name) {
   tst = null; // huỷ bài kiểm tra đang xem
   clearInterval(homeTimer); // dừng đồng hồ trang chủ
   closeInstallGuide();
+  lessonPool = null; lq = null; lt = null; // thoát bài ôn đang làm
   document.body.classList.remove("printing");
   cv = null; // huỷ hội thoại đang dở
   ac = null; // huỷ trò chuyện AI đang mở
@@ -585,7 +586,7 @@ function words() {
 
 /* ---------- Khởi động ---------- */
 const start = location.hash.slice(1);
-go(["home", "dict", "pics", "convo", "tests", "interp", "cards", "quiz", "listen", "speak", "words"].includes(start) ? start : "home");
+go(["home", "lesson", "dict", "pics", "convo", "tests", "interp", "cards", "quiz", "listen", "speak", "words"].includes(start) ? start : "home");
 
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   navigator.serviceWorker.register("sw.js").catch(() => {});

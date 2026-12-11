@@ -17,6 +17,8 @@ const GAMES = [
 const PRAISE = ["Great job!", "Excellent!", "Well done!", "Awesome!", "Super!", "Perfect!"];
 const T = pair => tr(pair[0], pair[1]); // chọn chữ theo ngôn ngữ giao diện
 let pg = {}; // trạng thái trò chơi hiện tại
+let lessonPool = null; // khi học từ “Ôn bài của lớp”: danh sách từ của bài (có .title)
+const picHome = () => (lessonPool ? lessonView() : picView());
 // Hẹn giờ chỉ chạy nếu người chơi vẫn đang ở đúng ván đó (không đổi trò / chuyển tab)
 function later(fn, ms) { const g = pg; setTimeout(() => { if (pg === g) fn(); }, ms); }
 
@@ -26,6 +28,7 @@ function picTopicsForLevel() {
   return PIC_TOPICS.filter(t => t.level <= state.level);
 }
 function picPool() {
+  if (lessonPool) return lessonPool.map(w => ({ ...w }));
   const list = [];
   for (const t of picTopicsForLevel()) {
     if (state.picTopic !== "all" && state.picTopic !== t.name) continue;
@@ -123,7 +126,7 @@ function pickLevel() {
 }
 
 function startGame(id) {
-  if (picPool().length < 4) { toast(tr("Chủ đề này chưa đủ từ, hãy chọn chủ đề khác", "Not enough words in this topic — pick another one")); state.picTopic = "all"; save(); picView(); return; }
+  if (picPool().length < 4) { toast(tr("Chủ đề này chưa đủ từ, hãy chọn chủ đề khác", "Not enough words in this topic — pick another one")); if (!lessonPool) { state.picTopic = "all"; save(); } picHome(); return; }
   ({ learn: gLearn, listen: picListenGame, memory: gMemory, what: gWhat, spell: gSpell })[id]();
 }
 
@@ -133,15 +136,15 @@ function gameHeader(title, progress) {
   const tName = state.picTopic === "all" ? tr("Tất cả", "All") : topicLabel(state.picTopic);
   return `
     <div class="row" style="justify-content:space-between;margin-bottom:10px;flex-wrap:nowrap">
-      <button class="btn icon" id="backPic">← ${tr("Chủ đề", "Topics")}</button>
-      <b class="game-topic">${tIcon} ${esc(tName)}</b>
+      <button class="btn icon" id="backPic">← ${lessonPool ? tr("Bài học", "Lesson") : tr("Chủ đề", "Topics")}</button>
+      <b class="game-topic">${lessonPool ? "📚 " + esc(lessonPool.title) : `${tIcon} ${esc(tName)}`}</b>
       <span class="stars">⭐ <b class="star-count">${state.stars || 0}</b></span>
     </div>
-    <div class="chips game-sw">${GAMES.filter(g => g.min <= state.level).map(g => `<button class="chip ${title.startsWith(g.icon) ? "active" : ""}" data-sw="${g.id}">${g.icon} ${T(g.name)}</button>`).join("")}</div>
+    <div class="chips game-sw">${GAMES.filter(g => g.min <= Math.max(state.level, lessonPool ? 2 : 1)).map(g => `<button class="chip ${title.startsWith(g.icon) ? "active" : ""}" data-sw="${g.id}">${g.icon} ${T(g.name)}</button>`).join("")}</div>
     <div class="row" style="justify-content:space-between"><h1 style="font-size:20px">${title}</h1><span class="muted">${progress || ""}</span></div>`;
 }
 function bindBack() {
-  $("#backPic").onclick = () => { pg = {}; if (window.speechSynthesis) speechSynthesis.cancel(); picView(); };
+  $("#backPic").onclick = () => { pg = {}; if (window.speechSynthesis) speechSynthesis.cancel(); picHome(); };
   document.querySelectorAll("[data-sw]").forEach(b => b.onclick = () => { if (window.speechSynthesis) speechSynthesis.cancel(); startGame(b.dataset.sw); });
 }
 
@@ -160,7 +163,7 @@ function finish(score, total, again) {
   speak(pct >= 0.5 ? "Great job!" : "Good try!");
   ding();
   $("#playAgain").onclick = again;
-  $("#otherGame").onclick = picView;
+  $("#otherGame").onclick = picHome;
 }
 
 function praise() { speak(PRAISE[Math.floor(Math.random() * PRAISE.length)]); }
@@ -333,7 +336,7 @@ function flipCard(b) {
 function gSpell() {
   const maxLen = state.level === 2 ? 7 : 11;
   const list = shuffle(picPool().filter(w => /^[a-z]+$/i.test(w.en) && w.en.length <= maxLen && w.en.length >= 3)).slice(0, 8);
-  if (list.length < 3) { toast(tr("Chủ đề này chưa đủ từ để xếp chữ", "Not enough words in this topic for spelling")); return picView(); }
+  if (list.length < 3) { toast(tr("Chủ đề này chưa đủ từ để xếp chữ", "Not enough words in this topic for spelling")); return picHome(); }
   pg = { list, i: 0, score: 0 };
   drawSpell();
 }

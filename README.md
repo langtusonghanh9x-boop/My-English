@@ -85,3 +85,12 @@ Trang chủ có thẻ **📲 Cài app** (và nút 📲 cạnh chọn ngôn ngữ
 - **Mở link trong Zalo / Facebook:** app nhắc mở bằng trình duyệt và có nút sao chép link (trình duyệt trong Zalo không cài được).
 - **Máy tính:** có mã QR — quét bằng Camera điện thoại hoặc Zalo để mở app trên điện thoại.
 - Có nút **Gửi link** để chia sẻ app cho người khác. Giữ lâu biểu tượng app (Android) để vào nhanh Tra từ, Hình ảnh, Giao tiếp, Kiểm tra.
+
+## Ôn bài của lớp
+
+Mục **📚 Ôn bài của lớp** (trên trang chủ) ôn đúng bài con học trên lớp, theo phiếu ôn tập giáo viên gửi. Hiện có **Unit 4** (kiểm tra 15/12/2026); trang chủ đếm ngược ngày kiểm tra.
+1. **Học từ** — 27 từ của bài, có hình và phiên âm theo phiếu; chơi Xem & học, Nghe & chọn hình, Lật hình, Hình này là gì, Xếp chữ.
+2. **Hỏi – đáp với cô** — cô giáo ảo đọc câu hỏi (What's your name? / How are you today? / How old are you? / How many … do you have?), con trả lời bằng giọng nói hoặc gõ; app chấm cấu trúc câu, chỉ lỗi (thiếu “s”, foot → feet, thiếu “am”, đếm sai…) và đọc câu đúng để con nói lại.
+3. **Thi thử** — 15 câu ngẫu nhiên (nghe chọn hình, nhìn hình chọn từ, đếm số, chọn câu đúng), chấm điểm /10 kèm giải thích từng câu; in được đề + trang đáp án (phần nghe: phụ huynh đọc từ).
+
+Thêm bài mới: thêm một mục vào `LESSONS` trong `lessons.js`.

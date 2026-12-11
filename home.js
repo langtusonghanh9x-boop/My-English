@@ -120,6 +120,7 @@ function showAgePicker(first) {
 
 /* ---------- Các ô chế độ ---------- */
 const MODES = [
+  { go: "lesson", ic: "📚", c: "c6", t: E("Ôn bài của lớp", "Class review"), d: E("Ôn đúng bài trên lớp: từ vựng, hỏi – đáp, thi thử", "Review your class unit: words, Q&A, practice test"), kid: E("Ôn bài", "Review") },
   { go: "pics", ic: "🖼️", c: "c1", t: E("Học qua hình", "Learn with pictures"), d: E("Trò chơi hình ảnh vui nhộn", "Fun picture games"), kid: E("Xem hình học từ", "Picture words") },
   { go: "tests", ic: "📝", c: "c2", t: E("Kiểm tra", "Tests"), d: E("Đề ngẫu nhiên, có đáp án & giải thích, in được", "Random tests with answers & explanations, printable"), kid: E("Đố vui", "Quiz time") },
   { go: "convo", ic: "💬", c: "c3", t: E("Giao tiếp", "Conversation"), d: E("Tình huống có sẵn & trò chuyện tự do với AI", "Ready-made situations & free chat with AI"), kid: E("Nói chuyện", "Let's talk") },
@@ -131,7 +132,7 @@ const MODES = [
   { go: "listen", ic: "🎧", c: "c9", t: E("Nghe viết", "Dictation"), d: E("Nghe và gõ lại từ", "Listen and type the word") },
   { go: "words", ic: "📚", c: "c10", t: E("Từ vựng", "Word list"), d: E("Xem & thêm từ của bạn", "Browse & add your words") }
 ];
-const KID_MODES = ["pics", "tests", "convo", "cards", "speak"];
+const KID_MODES = ["lesson", "pics", "tests", "convo", "cards", "speak"];
 
 /* ---------- Trang chủ ---------- */
 function home() {
@@ -148,7 +149,7 @@ function home() {
     </div>`;
 
   if (age === 1) {
-    render(`${top}${heroHTML(1)}${installCardHTML()}
+    render(`${top}${heroHTML(1)}${installCardHTML()}${lessonBannerHTML()}
       <div class="kid-badges">
         <span class="kid-badge">⭐ <b>${state.stars || 0}</b> ${tr("sao", "stars")}</span>
         <span class="kid-badge">🔥 <b>${currentStreak()}</b> ${tr("ngày", "days")}</span>
@@ -157,7 +158,7 @@ function home() {
         <button class="kid-tile ${m.c}" data-go="${m.go}"><span class="ic">${m.ic}</span><b>${esc(T2(m.kid))}</b></button>`).join("")}
       </div>`);
   } else if (age === 2) {
-    render(`${top}${heroHTML(2)}${installCardHTML()}
+    render(`${top}${heroHTML(2)}${installCardHTML()}${lessonBannerHTML()}
       <div class="stats">
         <div class="card stat"><b>🔥 ${currentStreak()}</b><span>${tr("ngày liên tiếp", "day streak")}</span></div>
         <div class="card stat"><b>⭐ ${state.stars || 0}</b><span>${tr("sao thưởng", "stars")}</span></div>
@@ -169,7 +170,7 @@ function home() {
         <button class="card mode ${m.c}" data-go="${m.go}"><span class="ic">${m.ic}</span><b>${esc(T2(m.t))}</b><span>${esc(T2(m.d))}</span></button>`).join("")}
       </div>`);
   } else {
-    render(`${top}${heroHTML(3)}${installCardHTML()}
+    render(`${top}${heroHTML(3)}${installCardHTML()}${lessonBannerHTML()}
       <div class="stats stats4">
         <div class="card stat"><b>${currentStreak()}</b><span>${tr("ngày liên tiếp", "day streak")}</span></div>
         <div class="card stat"><b>${learned}</b><span>${tr("từ đã học", "words learned")}</span></div>
