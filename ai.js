@@ -111,8 +111,55 @@ async function aiCall({ system, messages, maxTokens = 4000, effort = "low", prov
 }
 class AiError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 
-/** Gọi ChatGPT / Groq / OpenRouter (cùng kiểu OpenAI) hoặc Gemini qua HTTP. */
-async function aiCallHttp(p, { system, messages, maxTokens }) {
+/** Gọi ChatGPT / Groq / OpenRouter (cùng kiểu OpenAI) hoặc Gemini qua HTTP.
+    Nếu model không còn (nhà cung cấp đổi tên), tự hỏi danh sách model và chọn model hợp nhất. */
+async function aiCallHttp(p, opts) {
+  try { return await aiCallHttpOnce(p, opts); }
+  catch (e) {
+    if (e.code !== "model" || !["gemini", "groq", "openai"].includes(p)) throw e;
+    const m = bestChatModel(p, await aiListModels(p));
+    if (!m || m === aiModel(p)) throw e;
+    state.aiModels = { ...(state.aiModels || {}), [p]: m }; save();
+    toast(tr(`Model cũ không còn — đã tự chuyển sang ${m}`, `Old model is gone — switched to ${m}`));
+    if ($("#acModel")) $("#acModel").value = m;
+    return aiCallHttpOnce(p, opts);
+  }
+}
+/** Danh sách model mà khoá này dùng được (để tự chọn hoặc gợi ý). */
+async function aiListModels(p) {
+  const v = AI_PROVIDERS[p], key = getAiKey(p);
+  if (!key || p === "claude") return [];
+  try {
+    if (p === "gemini") {
+      const u = "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000";
+      let r = await fetch(u, { headers: { "x-goog-api-key": key } });
+      if (!r.ok && !/^AIza/.test(key)) r = await fetch(u, { headers: { Authorization: "Bearer " + key } });
+      if (!r.ok) return [];
+      const d = await r.json();
+      return (d.models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent")).map(m => m.name.replace(/^models\//, ""));
+    }
+    const r = await fetch(v.endpoint.replace(/\/chat\/completions$/, "") + "/models", { headers: { Authorization: "Bearer " + key } });
+    if (!r.ok) return [];
+    const d = await r.json();
+    return (d.data || []).map(m => m.id);
+  } catch (e) { return []; }
+}
+/** Chọn model trò chuyện tốt nhất: ưu tiên bản ổn định, nhanh (flash/mini), số phiên bản mới nhất. */
+function bestChatModel(p, ids) {
+  const bad = /(image|tts|audio|live|embed|vision|robotics|computer|native|transcri|realtime|search|moderation|whisper|dall|guard|learnlm|gemma|aqa|imagen|veo|lyria|instruct|codex|o\d-|-o\d|deep-research|oss)/i;
+  let c = ids.filter(id => !bad.test(id));
+  if (p === "gemini") c = c.filter(id => /gemini/i.test(id));
+  if (p === "openai") c = c.filter(id => /^gpt-/i.test(id));
+  const stable = c.filter(id => !/(preview|exp|experimental|\d{4}-\d{2}-\d{2}|\d{4}$)/i.test(id));
+  const pool = stable.length ? stable : c;
+  const score = id => {
+    const ver = parseFloat((id.match(/(\d+(?:\.\d+)?)/) || [0, 0])[1]) || 0;
+    return (/flash|mini|versatile|instant/i.test(id) ? 1000 : 0) - (/lite|nano/i.test(id) ? 400 : 0) + ver * 10 + (/latest/i.test(id) ? 1 : 0);
+  };
+  return pool.sort((a, b) => score(b) - score(a))[0] || "";
+}
+
+async function aiCallHttpOnce(p, { system, messages, maxTokens }) {
   const v = AI_PROVIDERS[p], key = getAiKey(p), model = aiModel(p);
   if (!key) throw new AiError("auth", tr(`Chưa có khoá API ${v.name}`, `No ${v.name} API key yet`));
   let url, headers = { "Content-Type": "application/json" }, body;

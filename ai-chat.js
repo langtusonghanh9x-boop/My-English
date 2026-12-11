@@ -107,7 +107,8 @@ function aiChatSetup() {
       ${on ? `
         <div class="row" style="margin-top:10px;flex-wrap:nowrap">
           <label class="muted grow" style="font-size:13px">${tr("Model", "Model")}
-            <input type="text" id="acModel" value="${esc(aiModel(pv))}" placeholder="${esc(v.model)}" autocomplete="off" spellcheck="false">
+            <input type="text" id="acModel" list="acModelList" value="${esc(aiModel(pv))}" placeholder="${esc(v.model)}" autocomplete="off" spellcheck="false"><datalist id="acModelList"></datalist>
+            <small class="muted" id="acModelInfo"></small>
           </label>
         </div>
         <div class="row" style="margin-top:8px;font-size:13px">
@@ -145,6 +146,17 @@ function aiChatSetup() {
   document.querySelectorAll("[data-prov]").forEach(b => b.onclick = () => { c.provider = b.dataset.prov; keep(); aiChatSetup(); });
   if ($("#acModel")) {
     $("#acModel").onchange = e => { state.aiModels = { ...(state.aiModels || {}), [pv]: e.target.value.trim() }; save(); };
+    // Gợi ý các model khoá này dùng được; nếu model đang chọn không có trong danh sách thì tự chọn model hợp nhất
+    aiListModels(pv).then(ids => {
+      if (!ids.length || !$("#acModelList")) return;
+      $("#acModelList").innerHTML = ids.map(id => `<option value="${esc(id)}">`).join("");
+      const best = bestChatModel(pv, ids);
+      if (pv !== "openrouter" && best && !ids.includes(aiModel(pv))) {
+        state.aiModels = { ...(state.aiModels || {}), [pv]: best }; save();
+        $("#acModel").value = best;
+        $("#acModelInfo").textContent = tr(`Model cũ không còn — đã tự chọn ${best}`, `Old model is gone — picked ${best}`);
+      } else $("#acModelInfo").textContent = tr(`${ids.length} model dùng được — chạm ô để chọn`, `${ids.length} models available — tap the box to choose`);
+    });
     $("#acModelReset").onclick = () => { state.aiModels = { ...(state.aiModels || {}), [pv]: "" }; save(); aiChatSetup(); };
     $("#acKeyDel").onclick = () => { setAiKey("", pv); toast(tr(`Đã gỡ khoá ${v.name}`, `${v.name} key removed`)); aiChatSetup(); };
     $("#acTest").onclick = async () => {
