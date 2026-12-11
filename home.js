@@ -144,11 +144,11 @@ function home() {
   const acc = state.stats.answered ? Math.round(state.stats.correct / state.stats.answered * 100) : 0;
   const top = `<div class="row home-top">
       <button class="chip age-chip" id="ageBtn">${LV[age].icon} ${T(LV[age].name)} ▾</button>
-      ${langSwitchHTML()}
+      <span class="row" style="gap:6px;flex-wrap:nowrap">${isStandalone() ? "" : `<button class="btn icon" id="installOpen" title="${tr("Cài app", "Install the app")}">📲</button>`}${langSwitchHTML()}</span>
     </div>`;
 
   if (age === 1) {
-    render(`${top}${heroHTML(1)}
+    render(`${top}${heroHTML(1)}${installCardHTML()}
       <div class="kid-badges">
         <span class="kid-badge">⭐ <b>${state.stars || 0}</b> ${tr("sao", "stars")}</span>
         <span class="kid-badge">🔥 <b>${currentStreak()}</b> ${tr("ngày", "days")}</span>
@@ -157,7 +157,7 @@ function home() {
         <button class="kid-tile ${m.c}" data-go="${m.go}"><span class="ic">${m.ic}</span><b>${esc(T2(m.kid))}</b></button>`).join("")}
       </div>`);
   } else if (age === 2) {
-    render(`${top}${heroHTML(2)}
+    render(`${top}${heroHTML(2)}${installCardHTML()}
       <div class="stats">
         <div class="card stat"><b>🔥 ${currentStreak()}</b><span>${tr("ngày liên tiếp", "day streak")}</span></div>
         <div class="card stat"><b>⭐ ${state.stars || 0}</b><span>${tr("sao thưởng", "stars")}</span></div>
@@ -169,7 +169,7 @@ function home() {
         <button class="card mode ${m.c}" data-go="${m.go}"><span class="ic">${m.ic}</span><b>${esc(T2(m.t))}</b><span>${esc(T2(m.d))}</span></button>`).join("")}
       </div>`);
   } else {
-    render(`${top}${heroHTML(3)}
+    render(`${top}${heroHTML(3)}${installCardHTML()}
       <div class="stats stats4">
         <div class="card stat"><b>${currentStreak()}</b><span>${tr("ngày liên tiếp", "day streak")}</span></div>
         <div class="card stat"><b>${learned}</b><span>${tr("từ đã học", "words learned")}</span></div>
@@ -194,5 +194,7 @@ function home() {
   document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
   $("#ageBtn").onclick = () => showAgePicker(false);
   bindHero();
+  bindInstallCard();
+  if ($("#installOpen")) $("#installOpen").onclick = () => showInstallGuide();
   startHomeClock(age);
 }

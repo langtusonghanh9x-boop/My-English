@@ -192,6 +192,7 @@ function go(name) {
   pg = {}; // huỷ ván chơi hình ảnh đang dở
   tst = null; // huỷ bài kiểm tra đang xem
   clearInterval(homeTimer); // dừng đồng hồ trang chủ
+  closeInstallGuide();
   document.body.classList.remove("printing");
   cv = null; // huỷ hội thoại đang dở
   ac = null; // huỷ trò chuyện AI đang mở

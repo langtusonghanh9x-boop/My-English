@@ -1,7 +1,8 @@
 {
+  "id": "./",
   "name": "Học Tiếng Anh",
   "short_name": "Tiếng Anh",
-  "description": "Học từ vựng tiếng Anh: thẻ nhớ, trắc nghiệm, nghe viết, luyện phát âm.",
+  "description": "Học tiếng Anh cho cả nhà: học qua hình, giao tiếp, trò chuyện với AI, phiên dịch, kiểm tra, thẻ nhớ, luyện phát âm.",
   "lang": "vi",
   "start_url": "./index.html",
   "scope": "./",
@@ -9,9 +10,75 @@
   "background_color": "#f5f6fb",
   "theme_color": "#4f46e5",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "categories": [
+    "education"
+  ],
+  "shortcuts": [
+    {
+      "name": "Tra từ",
+      "short_name": "Tra từ",
+      "url": "./index.html#dict",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Học qua hình",
+      "short_name": "Hình ảnh",
+      "url": "./index.html#pics",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Giao tiếp",
+      "short_name": "Giao tiếp",
+      "url": "./index.html#convo",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Kiểm tra",
+      "short_name": "Kiểm tra",
+      "url": "./index.html#tests",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }

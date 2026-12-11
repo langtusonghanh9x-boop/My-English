@@ -76,3 +76,12 @@ Lần đầu mở app sẽ hỏi lứa tuổi (và tên, không bắt buộc). �
 
 Lứa tuổi cũng đặt sẵn cấp độ cho Học qua hình, Kiểm tra và Trò chuyện với AI.
 Lời chào trên trang chủ chạy theo giờ của máy đang mở app: sáng / trưa / chiều / tối / khuya, kèm đồng hồ và ngày; sang buổi mới tự đổi lời chào và màu nền.
+
+## Cài app lên điện thoại
+
+Trang chủ có thẻ **📲 Cài app** (và nút 📲 cạnh chọn ngôn ngữ):
+- **Android / máy tính (Chrome, Edge, Cốc Cốc):** bấm **Cài ngay** → Cài đặt. Xong.
+- **iPhone / iPad:** app hiện hướng dẫn từng bước: Safari → nút Chia sẻ ⬆️ → *Thêm vào MH chính* → *Thêm*.
+- **Mở link trong Zalo / Facebook:** app nhắc mở bằng trình duyệt và có nút sao chép link (trình duyệt trong Zalo không cài được).
+- **Máy tính:** có mã QR — quét bằng Camera điện thoại hoặc Zalo để mở app trên điện thoại.
+- Có nút **Gửi link** để chia sẻ app cho người khác. Giữ lâu biểu tượng app (Android) để vào nhanh Tra từ, Hình ảnh, Giao tiếp, Kiểm tra.

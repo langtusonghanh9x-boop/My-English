@@ -544,3 +544,22 @@ body[data-age="1"] .hero-title { font-size: 28px; }
 .game-topic { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .game-sw { margin-bottom: 10px; }
 .game-sw .chip { white-space: nowrap; font-size: 13px; }
+
+/* ---------- Cài app ---------- */
+.install-card { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; border: 2px dashed var(--primary); background: var(--primary-soft); }
+.install-ic { font-size: 34px; line-height: 1; }
+.install-btns { display: flex; gap: 4px; align-items: center; flex-shrink: 0; }
+@media (max-width: 420px) { .install-card { flex-wrap: wrap; } .install-btns { width: 100%; } .install-btns .primary { flex: 1; } }
+.sheet-wrap { position: fixed; inset: 0; z-index: 50; background: rgba(10, 12, 25, .55); display: flex; align-items: flex-end; justify-content: center; animation: fadeIn .15s; }
+.sheet { background: var(--card); color: var(--text); width: min(560px, 100%); max-height: 92vh; overflow-y: auto; border-radius: 22px 22px 0 0; padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); animation: up .2s ease-out; }
+@media (min-width: 700px) { .sheet-wrap { align-items: center; } .sheet { border-radius: 22px; } }
+@keyframes up { from { transform: translateY(40px); opacity: 0; } }
+@keyframes fadeIn { from { opacity: 0; } }
+.ig-steps { padding-left: 22px; margin: 0 0 14px; line-height: 1.6; }
+.ig-steps li { margin-bottom: 8px; }
+.ig-key { display: inline-block; min-width: 26px; text-align: center; padding: 0 6px; border-radius: 8px; background: var(--primary-soft); border: 1px solid var(--line); font-weight: 700; }
+.ig-qr { text-align: center; margin: 12px 0; }
+.ig-qr svg { width: 200px; height: 200px; background: #fff; border-radius: 12px; padding: 4px; }
+.ig-link { text-align: center; margin: 8px 0 12px; word-break: break-all; font-size: 13px; }
+.ig-link code { background: var(--bg); padding: 4px 8px; border-radius: 8px; }
+[hidden] { display: none !important; }
