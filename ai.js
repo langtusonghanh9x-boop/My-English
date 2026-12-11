@@ -36,7 +36,7 @@ const AI_PROVIDERS = {
     url: "https://platform.openai.com/api-keys", host: "platform.openai.com", free: false,
     endpoint: "https://api.openai.com/v1/chat/completions", maxField: "max_completion_tokens",
     note: E("Khoá API riêng (khác tài khoản ChatGPT Plus). Trả phí theo lượt.", "Needs an API key (separate from ChatGPT Plus). Pay per use.") },
-  gemini: { name: "Gemini", by: "Google", icon: "🔵", model: "gemini-2.5-flash", keyRe: /^AIza/, keyPh: "AIza…",
+  gemini: { name: "Gemini", by: "Google", icon: "🔵", model: "gemini-2.5-flash", keyRe: /^(AIza|AQ\.)/, keyPh: "AIza… / AQ.…",
     url: "https://aistudio.google.com/apikey", host: "aistudio.google.com", free: true,
     note: E("Có gói miễn phí (giới hạn số lượt mỗi ngày). Lấy khoá bằng tài khoản Google.", "Free tier (daily limits). Get a key with a Google account.") },
   groq: { name: "Groq", by: "Llama", icon: "⚡", model: "llama-3.3-70b-versatile", keyRe: /^gsk_/, keyPh: "gsk_…",
@@ -134,6 +134,12 @@ async function aiCallHttp(p, { system, messages, maxTokens }) {
   try {
     res = await fetch(url, { method: "POST", headers, body: JSON.stringify(body), signal: ctl.signal });
     data = await res.json().catch(() => ({}));
+    // Khoá Google kiểu mới (không bắt đầu bằng AIza): nếu bị từ chối thì thử gửi dạng Bearer
+    if (p === "gemini" && !/^AIza/.test(key) && (res.status === 401 || res.status === 403 || res.status === 400)) {
+      const h2 = { "Content-Type": "application/json", Authorization: "Bearer " + key };
+      const r2 = await fetch(url, { method: "POST", headers: h2, body: JSON.stringify(body), signal: ctl.signal });
+      if (r2.ok || r2.status === 429 || r2.status === 404) { res = r2; data = await r2.json().catch(() => ({})); }
+    }
   } catch (e) {
     throw new AiError("network", tr(`Không kết nối được tới ${v.name}`, `Could not reach ${v.name}`));
   } finally { clearTimeout(timer); }
@@ -179,7 +185,9 @@ function bindAiKey(onChange, p = "claude") {
   const v = AI_PROVIDERS[p];
   $("#aiSave").onclick = async () => {
     const k = $("#aiKey").value.trim();
-    if (!v.keyRe.test(k)) { toast(tr(`Khoá API ${v.name} thường bắt đầu bằng ${v.keyPh.replace("…", "")}`, `${v.name} API keys usually start with ${v.keyPh.replace("…", "")}`)); return; }
+    if (k.length < 20 || /\s/.test(k)) { toast(tr("Khoá API chưa đúng — hãy sao chép lại toàn bộ khoá", "That doesn't look like a full API key — copy the whole key again")); return; }
+    // Nhà cung cấp có thể đổi dạng khoá: không chặn, chỉ nhắc rồi vẫn thử kết nối thật
+    if (!v.keyRe.test(k)) toast(tr(`Khoá có dạng lạ — đang thử kết nối với ${v.name}…`, `Unusual key format — testing it with ${v.name}…`));
     setAiKey(k, p);
     $("#aiSave").disabled = true; $("#aiSave").textContent = tr("Đang kiểm tra…", "Checking…");
     try {
