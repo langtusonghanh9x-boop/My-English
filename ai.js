@@ -78,7 +78,7 @@ ${convo ? `Conversation so far (oldest first):\n${convo}\n` : ""}
 Translate this ${LANG_NAME[from]} utterance into ${LANG_NAME[to]}:
 <utterance>${text}</utterance>`;
 
-  return aiCall({ system: AI_SYSTEM, messages: [{ role: "user", content: prompt }] });
+  return aiCall({ system: AI_SYSTEM, messages: [{ role: "user", content: prompt }], provider: aiTransProv() });
 }
 
 /** Gọi AI (mặc định Claude), trả về chữ. Lỗi được đổi thành AiError có thông báo dễ hiểu. */
@@ -248,14 +248,29 @@ function bindAiKey(onChange, p = "claude") {
 }
 
 /* ---------- Khung cài đặt (dùng trong màn hình Phiên dịch) ---------- */
+// Công cụ AI dùng để dịch: lựa chọn của người dùng, nếu chưa chọn thì lấy công cụ đầu tiên đã có khoá
+function aiTransProv() {
+  if (AI_PROVIDERS[state.aiTransProv]) return state.aiTransProv;
+  return Object.keys(AI_PROVIDERS).find(k => aiEnabled(k)) || "claude";
+}
+const aiTransOn = () => aiEnabled(aiTransProv());
 function aiSettingsHTML() {
-  const on = aiEnabled();
+  const pv = aiTransProv(), v = AI_PROVIDERS[pv];
+  const on = aiEnabled(pv);
   return `
     <details class="card ai-box" ${on ? "" : "open"}>
-      <summary><b>🤖 ${tr("Dịch thông minh bằng AI", "Smart AI translation")}</b> <span class="ai-chip ${on ? "on" : ""}">${on ? tr("Đang bật", "On") : tr("Chưa bật", "Off")}</span></summary>
+      <summary><b>🤖 ${tr("Dịch thông minh bằng AI", "Smart AI translation")}</b> <span class="ai-chip ${on ? "on" : ""}">${on ? `${tr("Đang bật", "On")} · ${v.icon} ${v.name}` : tr("Chưa bật", "Off")}</span></summary>
       <p class="muted" style="font-size:14px;margin:10px 0">
-        ${tr("Dùng AI Claude để dịch <b>theo ngữ cảnh</b> cuộc trò chuyện: chọn cách xưng hô, giọng điệu phù hợp, dịch thành ngữ tự nhiên — không dịch từng chữ. Khi chưa bật, app dùng Google Dịch như bình thường.", "Uses Claude AI to translate <b>in the context</b> of the conversation: fitting pronouns and tone, natural idioms — not word for word. When it is off, the app uses Google Translate as usual.")}
+        ${tr("Dùng AI để dịch <b>theo ngữ cảnh</b> cuộc trò chuyện: chọn cách xưng hô, giọng điệu phù hợp, dịch thành ngữ tự nhiên — không dịch từng chữ. Khi chưa bật, app dùng Google Dịch như bình thường.", "Uses AI to translate <b>in the context</b> of the conversation: fitting pronouns and tone, natural idioms — not word for word. When it is off, the app uses Google Translate as usual.")}
       </p>
+      <div class="muted" style="font-size:13px;margin-bottom:6px">${tr("Chọn công cụ AI", "Choose an AI tool")}</div>
+      <div class="ac-provs">${Object.entries(AI_PROVIDERS).map(([k, p]) => `
+        <button class="card ac-prov ${k === pv ? "active" : ""}" data-tprov="${k}">
+          <b>${p.icon} ${p.name}</b><small>${esc(typeof p.by === "string" ? p.by : T2(p.by))}</small>
+          <span class="ac-badge ${aiEnabled(k) ? "on" : p.free ? "free" : ""}">${aiEnabled(k) ? "✔ " + tr("Đã có khoá", "Key saved") : p.free ? tr("Miễn phí", "Free tier") : tr("Trả phí", "Paid")}</span>
+        </button>`).join("")}
+      </div>
+      <div class="muted" style="font-size:13px;margin:8px 0 10px">${esc(T2(v.note))}</div>
       <div class="form-grid">
         <label class="muted" style="font-size:13px">${tr("Giọng điệu", "Tone")}
           <select id="aiTone">${Object.entries(AI_TONES).map(([k, v]) => `<option value="${k}" ${state.aiTone === k ? "selected" : ""}>${tr(v.vi, v.ui)}</option>`).join("")}</select>
@@ -264,16 +279,34 @@ function aiSettingsHTML() {
           <input type="text" id="aiSituation" value="${esc(state.aiSituation || "")}" placeholder="${tr("vd: hỏi đường ở sân bay, nói chuyện với đồng nghiệp…", "e.g. asking directions at the airport, talking with a colleague…")}">
         </label>
         ${on ? `
+          ${pv === "claude" ? "" : `<label class="muted" style="font-size:13px">${tr("Model", "Model")}
+            <input type="text" id="aiTModel" list="aiTModelList" value="${esc(aiModel(pv))}" placeholder="${esc(v.model)}" autocomplete="off" spellcheck="false"><datalist id="aiTModelList"></datalist>
+          </label>`}
           <div class="row"><button class="btn" id="aiTest">${tr("Kiểm tra kết nối", "Test connection")}</button><button class="btn bad" id="aiRemove">${tr("Gỡ khoá API", "Remove API key")}</button></div>`
-        : aiKeyHTML()}
+        : aiKeyHTML(pv)}
       </div>
     </details>`;
 }
 function bindAiSettings(onChange) {
   $("#aiTone").onchange = e => { state.aiTone = e.target.value; save(); };
   $("#aiSituation").onchange = e => { state.aiSituation = e.target.value.trim(); save(); };
-  bindAiKey(onChange);
-  if ($("#aiRemove")) $("#aiRemove").onclick = () => { setAiKey(""); toast(tr("Đã gỡ khoá API", "API key removed")); onChange(); };
+  const pv = aiTransProv();
+  bindAiKey(onChange, pv);
+  document.querySelectorAll("[data-tprov]").forEach(b => b.onclick = () => { state.aiTransProv = b.dataset.tprov; save(); onChange(); setTimeout(() => { const d = $(".ai-box"); if (d) d.open = true; }, 0); });
+  if ($("#aiRemove")) $("#aiRemove").onclick = () => { setAiKey("", pv); toast(tr("Đã gỡ khoá API", "API key removed")); onChange(); };
+  if ($("#aiTModel")) {
+    $("#aiTModel").onchange = e => { state.aiModels = { ...(state.aiModels || {}), [pv]: e.target.value.trim() }; save(); };
+    aiListModels(pv).then(ids => {
+      if (!ids.length || !$("#aiTModelList")) return;
+      $("#aiTModelList").innerHTML = ids.map(id => `<option value="${esc(id)}">`).join("");
+      const best = bestChatModel(pv, ids);
+      if (pv !== "openrouter" && best && !ids.includes(aiModel(pv))) {
+        state.aiModels = { ...(state.aiModels || {}), [pv]: best }; save();
+        $("#aiTModel").value = best;
+        toast(tr(`Model cũ không còn — đã tự chọn ${best}`, `Old model is gone — picked ${best}`));
+      }
+    });
+  }
   if ($("#aiTest")) $("#aiTest").onclick = async () => {
     $("#aiTest").disabled = true;
     try { const t = await aiTranslate("Anh ơi, cho em hỏi nhà vệ sinh ở đâu ạ?", "vi", "en", { tone: state.aiTone }); toast(tr("Kết nối tốt: ", "Connected: ") + t); }

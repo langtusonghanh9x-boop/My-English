@@ -90,7 +90,7 @@ async function translateText(text, from) {
       from = guess.detected === "vi" ? "vi" : "en";
     }
     to = LANGS[from].to;
-    if (aiEnabled()) {
+    if (aiTransOn()) {
       $("#live").innerHTML = `<span class="muted">✨ ${tr("AI đang dịch theo ngữ cảnh…", "AI is translating in context…")}</span>`;
       try {
         out = await aiTranslate(text, from, to, { history: state.interp || [], situation: state.aiSituation, tone: state.aiTone });

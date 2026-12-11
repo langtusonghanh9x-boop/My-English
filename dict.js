@@ -240,7 +240,7 @@ function bindResult(res) {
     const word = (res.entries && res.entries[0]?.word) || res.query;
     const box = $(`#trdef-${gi}-${di}`);
     // Có AI: dịch sát nghĩa theo ngữ cảnh từ đang tra; không có: Google Dịch
-    if (aiEnabled()) {
+    if (aiTransOn()) {
       box.textContent = "✨ " + tr("AI đang dịch…", "AI is translating…");
       try {
         const opt = { situation: `An English dictionary entry for the word "${word}". Translate so a Vietnamese learner understands this exact sense of the word.`, tone: "natural" };
