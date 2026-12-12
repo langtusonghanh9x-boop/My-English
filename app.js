@@ -20,8 +20,12 @@ function loadState() {
 function defaultState() {
   return { progress: {}, custom: [], streak: { count: 0, last: null }, stats: { reviewed: 0, correct: 0, answered: 0 }, topic: "all", history: [], level: 0, stars: 0, picTopic: "all", uiLang: "vi" };
 }
-function save() {
+function saveLocal() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* bỏ qua */ }
+}
+function save() {
+  saveLocal();
+  if (typeof cloudSaveSoon === "function") cloudSaveSoon(); // đồng bộ lên tài khoản (nếu đã đăng nhập)
 }
 let state = loadState();
 
@@ -182,9 +186,10 @@ function topicSelect(onChange) {
 if (state.topic !== "all" && !topicNames().includes(state.topic)) state.topic = "all";
 
 /* ---------- Điều hướng ---------- */
-const views = { home, lesson: lessonView, dict: dictView, pics: picView, convo: convoView, tests: testsView, interp: interpView, cards, quiz, listen, speakView, words };
+const views = { home, account: accountView, admin: adminView, lesson: lessonView, dict: dictView, pics: picView, convo: convoView, tests: testsView, interp: interpView, cards, quiz, listen, speakView, words };
 const viewAlias = { speak: "speakView" };
 function go(name) {
+  if (typeof loginRequired === "function" && loginRequired() && name !== "account") name = "account"; // quản trị viên bắt đăng nhập
   if (window.speechSynthesis) speechSynthesis.cancel();
   stopAudio();
   stopRecognition();
@@ -586,7 +591,9 @@ function words() {
 
 /* ---------- Khởi động ---------- */
 const start = location.hash.slice(1);
-go(["home", "lesson", "dict", "pics", "convo", "tests", "interp", "cards", "quiz", "listen", "speak", "words"].includes(start) ? start : "home");
+go(["home", "account", "admin", "lesson", "dict", "pics", "convo", "tests", "interp", "cards", "quiz", "listen", "speak", "words"].includes(start) ? start : "home");
+
+authInit();
 
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   navigator.serviceWorker.register("sw.js").catch(() => {});

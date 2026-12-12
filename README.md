@@ -94,3 +94,16 @@ Mục **📚 Ôn bài của lớp** (trên trang chủ) ôn đúng bài con họ
 3. **Thi thử** — 15 câu ngẫu nhiên (nghe chọn hình, nhìn hình chọn từ, đếm số, chọn câu đúng), chấm điểm /10 kèm giải thích từng câu; in được đề + trang đáp án (phần nghe: phụ huynh đọc từ).
 
 Thêm bài mới: thêm một mục vào `LESSONS` trong `lessons.js`.
+
+## Đăng ký / Đăng nhập và Quản trị
+- Người dùng đăng ký và đăng nhập bằng **email** hoặc **số điện thoại**, kèm mật khẩu.
+- **Người đăng ký đầu tiên** sẽ là quản trị viên (👑).
+- Trang **⚙️ Quản trị** dùng để:
+  - duyệt, khoá, mở khoá hoặc xoá người dùng;
+  - chọn chế độ đăng ký: Mở tự do / Cần duyệt / Đóng;
+  - bắt buộc đăng nhập mới dùng được app;
+  - thêm quản trị viên;
+  - xem tiến độ của từng người.
+- Tiến độ học tự đồng bộ giữa điện thoại và máy tính. Khoá API AI không bao giờ được gửi lên.
+- Phần này cần Firebase miễn phí. Cách cài xem trong [HUONG-DAN-DANG-NHAP.md](HUONG-DAN-DANG-NHAP.md); luật bảo mật nằm trong `firestore.rules`.
+- Khi chưa cài Firebase, app chạy như cũ và không cần đăng nhập.

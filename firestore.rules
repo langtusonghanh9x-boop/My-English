@@ -1,0 +1,55 @@
+rules_version = '2';
+// Luật bảo mật cho app Học Tiếng Anh — dán toàn bộ vào Firebase → Firestore Database → Rules → Publish
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function cfgPath() { return /databases/$(database)/documents/config/app; }
+    function cfg() { return get(cfgPath()).data; }
+    function hasCfg() { return exists(cfgPath()); }
+    function isOwner() { return signedIn() && hasCfg() && cfg().owner == request.auth.uid; }
+    function isAdmin() { return isOwner() || (signedIn() && hasCfg() && request.auth.uid in cfg().get('admins', [])); }
+    function isActive(uid) {
+      return exists(/databases/$(database)/documents/users/$(uid))
+        && get(/databases/$(database)/documents/users/$(uid)).data.status == 'active';
+    }
+
+    // Cấu hình chung: ai cũng đọc được (để màn hình đăng ký biết đang mở hay đóng)
+    match /config/app {
+      allow read: if true;
+      // Người đầu tiên tạo cấu hình sẽ là chủ app (quản trị viên chính)
+      allow create: if signedIn() && request.resource.data.owner == request.auth.uid;
+      // Quản trị viên sửa chế độ đăng ký; chỉ chủ app được đổi danh sách quản trị viên; không ai đổi được chủ app
+      allow update: if isAdmin()
+        && request.resource.data.owner == resource.data.owner
+        && (request.resource.data.get('admins', []) == resource.data.get('admins', []) || isOwner());
+    }
+
+    // Hồ sơ người dùng
+    match /users/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      allow list: if isAdmin();
+      // Tự tạo hồ sơ khi đăng ký: trạng thái phải đúng theo chế độ đăng ký, không tự cho mình làm quản trị
+      allow create: if signedIn() && request.auth.uid == uid && hasCfg() && (
+        (cfg().owner == uid && request.resource.data.role == 'admin' && request.resource.data.status == 'active')
+        || (request.resource.data.role == 'user' && (
+              (cfg().mode == 'open' && request.resource.data.status == 'active')
+           || (cfg().mode == 'approval' && request.resource.data.status == 'pending'))));
+      // Người dùng chỉ được sửa tên, giờ đăng nhập, thống kê; quản trị viên sửa được trạng thái (duyệt / khoá)
+      allow update: if (signedIn() && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'lastLogin', 'stats']))
+        || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'name'])
+            && uid != cfg().owner);
+      allow delete: if isAdmin() && uid != cfg().owner;
+    }
+
+    // Tiến độ học: chỉ chính chủ (đã được duyệt) đọc / ghi; quản trị viên được xem và xoá
+    match /progress/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid && isActive(uid)) || isAdmin();
+      allow write: if signedIn() && request.auth.uid == uid && isActive(uid)
+        && request.resource.data.keys().hasOnly(['data', 'updatedAt'])
+        && request.resource.data.data is string && request.resource.data.data.size() < 900000;
+      allow delete: if isAdmin();
+    }
+  }
+}

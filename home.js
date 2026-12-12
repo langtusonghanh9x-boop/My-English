@@ -145,7 +145,7 @@ function home() {
   const acc = state.stats.answered ? Math.round(state.stats.correct / state.stats.answered * 100) : 0;
   const top = `<div class="row home-top">
       <button class="chip age-chip" id="ageBtn">${LV[age].icon} ${T(LV[age].name)} ▾</button>
-      <span class="row" style="gap:6px;flex-wrap:nowrap">${isStandalone() ? "" : `<button class="btn icon" id="installOpen" title="${tr("Cài app", "Install the app")}">📲</button>`}${langSwitchHTML()}</span>
+      <span class="row" style="gap:6px;flex-wrap:nowrap">${isStandalone() ? "" : `<button class="btn icon" id="installOpen" title="${tr("Cài app", "Install the app")}">📲</button>`}${langSwitchHTML()}${acctBtnHTML()}</span>
     </div>`;
 
   if (age === 1) {
@@ -197,5 +197,6 @@ function home() {
   bindHero();
   bindInstallCard();
   if ($("#installOpen")) $("#installOpen").onclick = () => showInstallGuide();
+  if ($("#acctBtn")) $("#acctBtn").onclick = () => go("account");
   startHomeClock(age);
 }
