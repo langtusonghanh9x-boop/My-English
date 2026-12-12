@@ -7,7 +7,14 @@
    quyền truy cập được bảo vệ bằng luật trong file firestore.rules.
    ========================================================= */
 
-const FIREBASE_CONFIG = null;
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBgAt9vQcA3QidpHF0lCr1T-mgBotpFzS4",
+  authDomain: "hoc-tieng-anh-142bb.firebaseapp.com",
+  projectId: "hoc-tieng-anh-142bb",
+  storageBucket: "hoc-tieng-anh-142bb.firebasestorage.app",
+  messagingSenderId: "1013562337357",
+  appId: "1:1013562337357:web:68ea639ead0f6e26791404"
+};
 
 /* Ví dụ sau khi dán (thay bằng giá trị của bạn):
   const FIREBASE_CONFIG = {
