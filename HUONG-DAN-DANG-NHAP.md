@@ -62,7 +62,7 @@ Vào **Authentication → Settings → Authorized domains**, bấm **Add domain*
 | Việc | Cách làm |
 |---|---|
 | Chọn chế độ đăng ký | 🟢 **Mở tự do**: đăng ký xong dùng được ngay. 🟡 **Cần duyệt** (mặc định): người mới phải chờ bạn duyệt. 🔴 **Đóng đăng ký**: không nhận người mới. |
-| Bắt buộc đăng nhập | Khi bật, ai chưa đăng nhập hoặc chưa được duyệt sẽ không dùng được app. Khi tắt, ai cũng dùng được, đăng nhập chỉ để đồng bộ tiến độ. |
+| Bắt buộc đăng nhập | Đang **luôn bật** (dòng `ALWAYS_REQUIRE_LOGIN = true` trong `firebase-config.js`): ai chưa đăng nhập, chưa được duyệt hoặc bị khoá thì không học được. Đổi thành `false` nếu muốn bật / tắt trong trang Quản trị. |
 | Duyệt người mới | Bấm **✔ Duyệt**, hoặc **Duyệt tất cả**. |
 | Khoá / Mở khoá | Người bị khoá không dùng được app (nếu bật “Bắt buộc đăng nhập”) và không đồng bộ được nữa. |
 | Xoá | Xoá người đó khỏi danh sách, kèm tiến độ đã đồng bộ. Nếu đăng ký còn mở, họ có thể đăng ký lại; muốn chặn hẳn thì dùng **Khoá**. |

@@ -16,6 +16,10 @@ const FIREBASE_CONFIG = {
   appId: "1:1013562337357:web:68ea639ead0f6e26791404"
 };
 
+// true = phải đăng nhập (và được duyệt) mới được học — luôn áp dụng, kể cả trên máy mới mở lần đầu.
+// false = để quản trị viên tự bật / tắt trong trang Quản trị.
+const ALWAYS_REQUIRE_LOGIN = true;
+
 /* Ví dụ sau khi dán (thay bằng giá trị của bạn):
   const FIREBASE_CONFIG = {
   apiKey: "AIza…",

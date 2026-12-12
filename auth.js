@@ -92,7 +92,8 @@ const identOf = p => p ? (p.method === "phone" ? p.phone : p.email) : "";
 const isAdminProfile = () => !!(cloud.user && cloud.config && (cloud.config.owner === cloud.user.uid || (cloud.config.admins || []).includes(cloud.user.uid)));
 const cloudActive = () => !!(cloud.user && cloud.profile && cloud.profile.status === "active");
 /** Có phải bắt đăng nhập trước khi dùng app không */
-const loginRequired = () => CLOUD && !!(cloud.config && cloud.config.requireLogin) && !(cloud.profile && cloud.profile.status === "active" && (cloud.user || !cloud.ready));
+const forceLogin = () => typeof ALWAYS_REQUIRE_LOGIN !== "undefined" && ALWAYS_REQUIRE_LOGIN;
+const loginRequired = () => CLOUD && (forceLogin() || !!(cloud.config && cloud.config.requireLogin)) && !(cloud.profile && cloud.profile.status === "active" && (cloud.user || !cloud.ready));
 
 /* ---------- Khởi động ---------- */
 async function authInit() {
@@ -114,9 +115,12 @@ async function authInit() {
   });
 }
 /** Vẽ lại màn hình hiện tại khi trạng thái đăng nhập thay đổi */
+let authNext = ""; // màn hình người dùng định mở trước khi bị yêu cầu đăng nhập
 function authReroute() {
   const cur = location.hash.slice(1) || "home";
   if (loginRequired() && cur !== "account") return go("account");
+  // Vừa đăng nhập / được duyệt xong → vào học luôn
+  if (cur === "account" && authNext && cloudActive()) { const n = authNext; authNext = ""; return go(n); }
   if (["account", "admin", "home"].includes(cur)) go(cur);
   updateAcctBtn();
 }
@@ -385,8 +389,8 @@ function drawAdmin() {
       <b>${tr("Chế độ đăng ký", "Registration mode")}</b>
       <div class="ac-provs adm-modes" style="margin-top:8px">${MODES.map(([k, ic, n, d]) => `
         <button class="card ac-prov ${cfg.mode === k ? "active" : ""}" data-mode="${k}"><b>${ic} ${n}</b><small>${d}</small></button>`).join("")}</div>
-      <label class="row adm-toggle"><input type="checkbox" id="admReq" ${cfg.requireLogin ? "checked" : ""}>
-        <span><b>${tr("Bắt buộc đăng nhập", "Require sign-in")}</b><br><small class="muted">${tr("Bật: phải đăng nhập (và được duyệt) mới dùng được app. Tắt: ai cũng dùng được, đăng nhập chỉ để đồng bộ.", "On: people must sign in (and be approved) to use the app. Off: anyone can use it; sign-in is only for syncing.")}</small></span></label>
+      <label class="row adm-toggle"><input type="checkbox" id="admReq" ${cfg.requireLogin || forceLogin() ? "checked" : ""} ${forceLogin() ? "disabled" : ""}>
+        <span><b>${tr("Bắt buộc đăng nhập", "Require sign-in")}</b><br><small class="muted">${tr("Bật: phải đăng nhập (và được duyệt) mới dùng được app. Tắt: ai cũng dùng được, đăng nhập chỉ để đồng bộ.", "On: people must sign in (and be approved) to use the app. Off: anyone can use it; sign-in is only for syncing.")}${forceLogin() ? "<br>🔒 " + tr("Đang luôn bật (cài trong mã app: firebase-config.js).", "Always on (set in the app code: firebase-config.js).") : ""}</small></span></label>
     </div>
     <div class="card">
       <div class="row" style="gap:8px">

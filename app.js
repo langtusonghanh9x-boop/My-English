@@ -189,7 +189,10 @@ if (state.topic !== "all" && !topicNames().includes(state.topic)) state.topic = 
 const views = { home, account: accountView, admin: adminView, lesson: lessonView, dict: dictView, pics: picView, convo: convoView, tests: testsView, interp: interpView, cards, quiz, listen, speakView, words };
 const viewAlias = { speak: "speakView" };
 function go(name) {
-  if (typeof loginRequired === "function" && loginRequired() && name !== "account") name = "account"; // quản trị viên bắt đăng nhập
+  if (typeof loginRequired === "function" && loginRequired() && name !== "account") { // phải đăng nhập mới được học
+    authNext = name;
+    name = "account";
+  }
   if (window.speechSynthesis) speechSynthesis.cancel();
   stopAudio();
   stopRecognition();
